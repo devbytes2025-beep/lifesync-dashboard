@@ -1,0 +1,182 @@
+import { Link, useLocation } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { Menu, X, LogOut, User, Settings, Moon, Sun } from 'lucide-react';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useAuth } from '@/hooks/useAuth';
+import { useAppStore } from '@/store/appStore';
+import { cn } from '@/lib/utils';
+
+export const Navbar = () => {
+  const [isOpen, setIsOpen] = useState(false);
+  const { user, profile, signOut } = useAuth();
+  const { darkMode, setDarkMode } = useAppStore();
+  const location = useLocation();
+
+  const isAuthPage = ['/auth', '/forgot-password'].includes(location.pathname);
+  const isLandingPage = location.pathname === '/';
+
+  const toggleDarkMode = () => {
+    setDarkMode(!darkMode);
+    document.documentElement.classList.toggle('dark', !darkMode);
+  };
+
+  return (
+    <motion.nav
+      initial={{ y: -100 }}
+      animate={{ y: 0 }}
+      className={cn(
+        'fixed top-0 left-0 right-0 z-50 px-4 py-3',
+        isLandingPage ? 'bg-transparent' : 'glass-card rounded-none border-x-0 border-t-0'
+      )}
+    >
+      <div className="container mx-auto flex items-center justify-between">
+        <Link to="/" className="flex items-center gap-2">
+          <motion.span
+            className="text-2xl"
+            animate={{ rotate: [0, 10, -10, 0] }}
+            transition={{ duration: 2, repeat: Infinity }}
+          >
+            ✨
+          </motion.span>
+          <span className={cn(
+            'text-xl font-bold',
+            isLandingPage ? 'text-white' : 'gradient-text'
+          )}>
+            Lifesync
+          </span>
+        </Link>
+
+        {/* Desktop Menu */}
+        <div className="hidden md:flex items-center gap-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleDarkMode}
+            className={isLandingPage ? 'text-white hover:bg-white/20' : ''}
+          >
+            {darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+          </Button>
+
+          {user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="relative h-10 w-10 rounded-full">
+                  <Avatar className="h-10 w-10">
+                    <AvatarImage src={profile?.avatar_url || ''} alt={profile?.username} />
+                    <AvatarFallback className="gradient-bg text-white">
+                      {profile?.username?.charAt(0).toUpperCase() || 'U'}
+                    </AvatarFallback>
+                  </Avatar>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56" align="end">
+                <div className="flex items-center gap-2 p-2">
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage src={profile?.avatar_url || ''} />
+                    <AvatarFallback className="gradient-bg text-white text-sm">
+                      {profile?.username?.charAt(0).toUpperCase() || 'U'}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium">{profile?.username}</span>
+                    <span className="text-xs text-muted-foreground">{profile?.email}</span>
+                  </div>
+                </div>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link to="/profile" className="cursor-pointer">
+                    <User className="mr-2 h-4 w-4" />
+                    Profile
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/settings" className="cursor-pointer">
+                    <Settings className="mr-2 h-4 w-4" />
+                    Settings
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={signOut} className="cursor-pointer text-destructive">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  Sign Out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : !isAuthPage && (
+            <Link to="/auth">
+              <Button className="gradient-bg text-white hover:opacity-90">
+                Get Started
+              </Button>
+            </Link>
+          )}
+        </div>
+
+        {/* Mobile Menu Toggle */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="md:hidden"
+          onClick={() => setIsOpen(!isOpen)}
+        >
+          {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+        </Button>
+      </div>
+
+      {/* Mobile Menu */}
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: 'auto' }}
+          exit={{ opacity: 0, height: 0 }}
+          className="md:hidden mt-4 glass-card rounded-xl p-4"
+        >
+          <div className="flex flex-col gap-2">
+            <Button variant="ghost" onClick={toggleDarkMode} className="justify-start">
+              {darkMode ? <Sun className="mr-2 h-5 w-5" /> : <Moon className="mr-2 h-5 w-5" />}
+              {darkMode ? 'Light Mode' : 'Dark Mode'}
+            </Button>
+            {user ? (
+              <>
+                <Link to="/profile">
+                  <Button variant="ghost" className="w-full justify-start">
+                    <User className="mr-2 h-5 w-5" />
+                    Profile
+                  </Button>
+                </Link>
+                <Link to="/settings">
+                  <Button variant="ghost" className="w-full justify-start">
+                    <Settings className="mr-2 h-5 w-5" />
+                    Settings
+                  </Button>
+                </Link>
+                <Button 
+                  variant="ghost" 
+                  onClick={signOut}
+                  className="w-full justify-start text-destructive"
+                >
+                  <LogOut className="mr-2 h-5 w-5" />
+                  Sign Out
+                </Button>
+              </>
+            ) : !isAuthPage && (
+              <Link to="/auth">
+                <Button className="w-full gradient-bg text-white">
+                  Get Started
+                </Button>
+              </Link>
+            )}
+          </div>
+        </motion.div>
+      )}
+    </motion.nav>
+  );
+};
