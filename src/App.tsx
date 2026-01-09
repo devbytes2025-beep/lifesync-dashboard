@@ -7,6 +7,17 @@ import { ThemeProvider } from "next-themes";
 import LandingPage from "./pages/LandingPage";
 import AuthPage from "./pages/AuthPage";
 import Dashboard from "./pages/Dashboard";
+import TasksPage from "./pages/TasksPage";
+import TodosPage from "./pages/TodosPage";
+import ExpensesPage from "./pages/ExpensesPage";
+import DiaryPage from "./pages/DiaryPage";
+import CalendarPage from "./pages/CalendarPage";
+import ChallengesPage from "./pages/ChallengesPage";
+import AnalyticsPage from "./pages/AnalyticsPage";
+import ProofWallPage from "./pages/ProofWallPage";
+import SessionsPage from "./pages/SessionsPage";
+import ProfilePage from "./pages/ProfilePage";
+import SettingsPage from "./pages/SettingsPage";
 import NotFound from "./pages/NotFound";
 import { AppLayout } from "./components/layout/AppLayout";
 
@@ -24,17 +35,17 @@ const App = () => (
             <Route path="/auth" element={<AuthPage />} />
             <Route element={<AppLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/tasks" element={<Dashboard />} />
-              <Route path="/todos" element={<Dashboard />} />
-              <Route path="/expenses" element={<Dashboard />} />
-              <Route path="/challenges" element={<Dashboard />} />
-              <Route path="/diary" element={<Dashboard />} />
-              <Route path="/calendar" element={<Dashboard />} />
-              <Route path="/analytics" element={<Dashboard />} />
-              <Route path="/proof-wall" element={<Dashboard />} />
-              <Route path="/sessions" element={<Dashboard />} />
-              <Route path="/profile" element={<Dashboard />} />
-              <Route path="/settings" element={<Dashboard />} />
+              <Route path="/tasks" element={<TasksPage />} />
+              <Route path="/todos" element={<TodosPage />} />
+              <Route path="/expenses" element={<ExpensesPage />} />
+              <Route path="/challenges" element={<ChallengesPage />} />
+              <Route path="/diary" element={<DiaryPage />} />
+              <Route path="/calendar" element={<CalendarPage />} />
+              <Route path="/analytics" element={<AnalyticsPage />} />
+              <Route path="/proof-wall" element={<ProofWallPage />} />
+              <Route path="/sessions" element={<SessionsPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/settings" element={<SettingsPage />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

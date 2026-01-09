@@ -1,0 +1,258 @@
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { format } from 'date-fns';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { GlassCard } from '@/components/ui/GlassCard';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { toast } from 'sonner';
+import { Plus, Image, Heart, Trash2, X } from 'lucide-react';
+import { Database } from '@/integrations/supabase/types';
+
+type ProofImageRow = Database['public']['Tables']['proof_images']['Row'];
+
+export const ProofWallPage = () => {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [viewImage, setViewImage] = useState<ProofImageRow | null>(null);
+  const [caption, setCaption] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
+  const { data: images = [], isLoading } = useQuery({
+    queryKey: ['proof_images'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('proof_images')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data as ProofImageRow[];
+    },
+    enabled: !!user,
+  });
+
+  const uploadImage = async () => {
+    if (!selectedFile || !user) return;
+    
+    setUploading(true);
+    try {
+      const fileExt = selectedFile.name.split('.').pop();
+      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('user-uploads')
+        .upload(fileName, selectedFile);
+      
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('user-uploads')
+        .getPublicUrl(fileName);
+
+      const { error: insertError } = await supabase.from('proof_images').insert({
+        user_id: user.id,
+        image_url: publicUrl,
+        caption: caption || null,
+      });
+
+      if (insertError) throw insertError;
+
+      queryClient.invalidateQueries({ queryKey: ['proof_images'] });
+      setIsAddOpen(false);
+      setCaption('');
+      setSelectedFile(null);
+      toast.success('Image uploaded to your proof wall!');
+    } catch (error) {
+      toast.error('Failed to upload image');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const likeImage = useMutation({
+    mutationFn: async (id: string) => {
+      const image = images.find(i => i.id === id);
+      if (!image) return;
+      
+      const { error } = await supabase
+        .from('proof_images')
+        .update({ likes: (image.likes || 0) + 1 })
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['proof_images'] });
+    },
+  });
+
+  const deleteImage = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('proof_images').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['proof_images'] });
+      setViewImage(null);
+      toast.success('Image deleted');
+    },
+    onError: () => toast.error('Failed to delete image'),
+  });
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Proof Wall</h1>
+          <p className="text-muted-foreground">Your achievements gallery</p>
+        </div>
+        <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+          <DialogTrigger asChild>
+            <Button className="gap-2">
+              <Plus className="h-4 w-4" /> Upload
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="glass-card border-white/20">
+            <DialogHeader>
+              <DialogTitle>Add to Proof Wall</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 mt-4">
+              <div>
+                <Label>Image</Label>
+                <Input
+                  type="file"
+                  accept="image/*"
+                  onChange={e => setSelectedFile(e.target.files?.[0] || null)}
+                  className="cursor-pointer"
+                />
+              </div>
+              <div>
+                <Label>Caption (optional)</Label>
+                <Input
+                  value={caption}
+                  onChange={e => setCaption(e.target.value)}
+                  placeholder="Describe your achievement..."
+                />
+              </div>
+              <Button onClick={uploadImage} disabled={!selectedFile || uploading} className="w-full">
+                {uploading ? 'Uploading...' : 'Upload Image'}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {/* Stats */}
+      <GlassCard className="flex items-center gap-4">
+        <div className="p-3 rounded-xl bg-primary/10">
+          <Image className="h-6 w-6 text-primary" />
+        </div>
+        <div>
+          <p className="text-2xl font-bold">{images.length}</p>
+          <p className="text-sm text-muted-foreground">Total Proofs</p>
+        </div>
+      </GlassCard>
+
+      {/* Image Grid */}
+      {isLoading ? (
+        <div className="text-center py-12">Loading images...</div>
+      ) : images.length === 0 ? (
+        <GlassCard className="text-center py-12">
+          <Image className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+          <p className="text-muted-foreground">No proofs yet. Upload your achievements!</p>
+        </GlassCard>
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          <AnimatePresence>
+            {images.map(image => (
+              <motion.div
+                key={image.id}
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                whileHover={{ scale: 1.02 }}
+                className="cursor-pointer"
+                onClick={() => setViewImage(image)}
+              >
+                <div className="relative aspect-square rounded-xl overflow-hidden group">
+                  <img
+                    src={image.image_url}
+                    alt={image.caption || 'Proof'}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="absolute bottom-3 left-3 right-3">
+                      {image.caption && (
+                        <p className="text-white text-sm truncate">{image.caption}</p>
+                      )}
+                      <p className="text-white/70 text-xs">
+                        {format(new Date(image.created_at), 'MMM d, yyyy')}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); likeImage.mutate(image.id); }}
+                    className="absolute top-3 right-3 p-2 rounded-full bg-black/30 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <Heart className={`h-4 w-4 ${(image.likes || 0) > 0 ? 'fill-red-500 text-red-500' : ''}`} />
+                  </button>
+                </div>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
+      )}
+
+      {/* View Image Modal */}
+      <Dialog open={!!viewImage} onOpenChange={() => setViewImage(null)}>
+        <DialogContent className="glass-card border-white/20 max-w-3xl">
+          {viewImage && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-muted-foreground">
+                  {format(new Date(viewImage.created_at), 'MMMM d, yyyy')}
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => likeImage.mutate(viewImage.id)}
+                  >
+                    <Heart className={`h-5 w-5 ${(viewImage.likes || 0) > 0 ? 'fill-red-500 text-red-500' : ''}`} />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-destructive"
+                    onClick={() => deleteImage.mutate(viewImage.id)}
+                  >
+                    <Trash2 className="h-5 w-5" />
+                  </Button>
+                </div>
+              </div>
+              <img
+                src={viewImage.image_url}
+                alt={viewImage.caption || 'Proof'}
+                className="w-full rounded-xl"
+              />
+              {viewImage.caption && (
+                <p className="text-lg">{viewImage.caption}</p>
+              )}
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <Heart className="h-4 w-4" />
+                <span>{viewImage.likes || 0} likes</span>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default ProofWallPage;
