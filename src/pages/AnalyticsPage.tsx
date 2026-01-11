@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { format, subDays, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
+import { format, subDays, eachDayOfInterval } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { GlassCard } from '@/components/ui/GlassCard';
-import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell } from 'recharts';
-import { TrendingUp, Calendar, Smile, DollarSign, Target, Flame } from 'lucide-react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell, Legend } from 'recharts';
+import { TrendingUp, Smile, DollarSign, Target, Flame } from 'lucide-react';
 import { Database } from '@/integrations/supabase/types';
-import { moodEmojis, MoodType, expenseCategoryColors, ExpenseCategory } from '@/types';
+import { moodEmojis, MoodType } from '@/types';
 
 type TaskCompletionRow = Database['public']['Tables']['task_completions']['Row'];
 type TaskRow = Database['public']['Tables']['tasks']['Row'];
@@ -117,7 +116,7 @@ export const AnalyticsPage = () => {
     amount,
   }));
 
-  // Task streak data
+  // Task streak data - top 5
   const taskStreakData = tasks
     .filter(t => (t.streak_count || 0) > 0)
     .sort((a, b) => (b.streak_count || 0) - (a.streak_count || 0))
@@ -126,6 +125,18 @@ export const AnalyticsPage = () => {
       name: t.name.length > 15 ? t.name.slice(0, 15) + '...' : t.name,
       streak: t.streak_count || 0,
       best: t.best_streak || 0,
+    }));
+
+  // All individual task streaks for detailed chart
+  const allTaskStreakData = tasks
+    .filter(t => t.is_active)
+    .sort((a, b) => (b.streak_count || 0) - (a.streak_count || 0))
+    .map(t => ({
+      name: t.name.length > 20 ? t.name.slice(0, 20) + '...' : t.name,
+      fullName: t.name,
+      currentStreak: t.streak_count || 0,
+      bestStreak: t.best_streak || 0,
+      category: t.category,
     }));
 
   // Summary stats
@@ -220,6 +231,65 @@ export const AnalyticsPage = () => {
             </LineChart>
           </ResponsiveContainer>
         </div>
+      </GlassCard>
+
+      {/* Individual Task Streaks Bar Chart */}
+      <GlassCard>
+        <h3 className="font-semibold mb-4 flex items-center gap-2">
+          <Flame className="h-5 w-5 text-orange-500" />
+          Individual Task Streaks
+        </h3>
+        {allTaskStreakData.length === 0 ? (
+          <p className="text-center text-muted-foreground py-8">No active tasks with streaks yet</p>
+        ) : (
+          <div className="h-80">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart 
+                data={allTaskStreakData} 
+                layout="vertical"
+                margin={{ left: 20, right: 20 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                <XAxis type="number" className="text-xs" />
+                <YAxis 
+                  dataKey="name" 
+                  type="category" 
+                  className="text-xs" 
+                  width={150}
+                  tick={{ fontSize: 11 }}
+                />
+                <Tooltip 
+                  contentStyle={{ 
+                    backgroundColor: 'hsl(var(--card))', 
+                    border: '1px solid hsl(var(--border))',
+                    borderRadius: '8px'
+                  }}
+                  formatter={(value, name) => [
+                    `${value} days`, 
+                    name === 'currentStreak' ? 'Current Streak' : 'Best Streak'
+                  ]}
+                  labelFormatter={(label) => {
+                    const task = allTaskStreakData.find(t => t.name === label);
+                    return task?.fullName || label;
+                  }}
+                />
+                <Legend />
+                <Bar 
+                  dataKey="currentStreak" 
+                  fill="hsl(var(--primary))" 
+                  name="Current Streak" 
+                  radius={[0, 4, 4, 0]} 
+                />
+                <Bar 
+                  dataKey="bestStreak" 
+                  fill="hsl(24, 95%, 50%)" 
+                  name="Best Streak" 
+                  radius={[0, 4, 4, 0]} 
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
       </GlassCard>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

@@ -14,6 +14,38 @@ export type Database = {
   }
   public: {
     Tables: {
+      challenge_daily_marks: {
+        Row: {
+          challenge_id: string
+          created_at: string
+          id: string
+          mark_date: string
+          user_id: string
+        }
+        Insert: {
+          challenge_id: string
+          created_at?: string
+          id?: string
+          mark_date?: string
+          user_id: string
+        }
+        Update: {
+          challenge_id?: string
+          created_at?: string
+          id?: string
+          mark_date?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "challenge_daily_marks_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       challenge_tasks: {
         Row: {
           challenge_id: string
@@ -59,6 +91,8 @@ export type Database = {
           id: string
           name: string
           progress: number | null
+          rescues_allowed: number | null
+          rescues_used: number | null
           start_date: string
           status: Database["public"]["Enums"]["challenge_status"]
           updated_at: string
@@ -72,6 +106,8 @@ export type Database = {
           id?: string
           name: string
           progress?: number | null
+          rescues_allowed?: number | null
+          rescues_used?: number | null
           start_date?: string
           status?: Database["public"]["Enums"]["challenge_status"]
           updated_at?: string
@@ -85,6 +121,8 @@ export type Database = {
           id?: string
           name?: string
           progress?: number | null
+          rescues_allowed?: number | null
+          rescues_used?: number | null
           start_date?: string
           status?: Database["public"]["Enums"]["challenge_status"]
           updated_at?: string
