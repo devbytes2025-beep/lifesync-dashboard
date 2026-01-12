@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { format, addDays, differenceInDays, eachDayOfInterval, isSameDay } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useAudio } from '@/hooks/useAudio';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
+import { Celebration, MiniCelebration } from '@/components/ui/Celebration';
 import { toast } from 'sonner';
 import { Plus, Trophy, Target, CheckCircle, XCircle, Flame, Calendar, Shield } from 'lucide-react';
 import { ChallengeDuration, ChallengeStatus } from '@/types';
@@ -41,9 +43,12 @@ const durationDays: Record<ChallengeDuration, number> = {
 
 export const ChallengesPage = () => {
   const { user } = useAuth();
+  const { playClick, playSuccess, playCelebration } = useAudio();
   const queryClient = useQueryClient();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [selectedChallenge, setSelectedChallenge] = useState<ChallengeRow | null>(null);
+  const [showCelebration, setShowCelebration] = useState(false);
+  const [showMiniCelebration, setShowMiniCelebration] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -93,6 +98,7 @@ export const ChallengesPage = () => {
       queryClient.invalidateQueries({ queryKey: ['challenges'] });
       setIsCreateOpen(false);
       setFormData({ name: '', description: '', duration: '7_days' });
+      setShowMiniCelebration(true);
       toast.success('Challenge started! 🚀');
     },
     onError: () => toast.error('Failed to create challenge'),
@@ -110,6 +116,7 @@ export const ChallengesPage = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['challenge_daily_marks'] });
       queryClient.invalidateQueries({ queryKey: ['challenges'] });
+      playSuccess();
       toast.success('Day marked! 🎉');
     },
     onError: () => toast.error('Failed to mark day'),
@@ -154,9 +161,12 @@ export const ChallengesPage = () => {
       const { error } = await supabase.from('challenges').update({ status }).eq('id', id);
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['challenges'] });
       setSelectedChallenge(null);
+      if (variables.status === 'completed') {
+        setShowCelebration(true);
+      }
       toast.success('Challenge updated!');
     },
     onError: () => toast.error('Failed to update challenge'),
@@ -217,6 +227,9 @@ export const ChallengesPage = () => {
 
   return (
     <div className="space-y-6">
+      <Celebration show={showCelebration} onComplete={() => setShowCelebration(false)} />
+      <MiniCelebration show={showMiniCelebration} onComplete={() => setShowMiniCelebration(false)} />
+      
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Challenges</h1>
@@ -224,7 +237,7 @@ export const ChallengesPage = () => {
         </div>
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
           <DialogTrigger asChild>
-            <Button className="gap-2">
+            <Button className="gap-2" onClick={playClick}>
               <Plus className="h-4 w-4" /> New Challenge
             </Button>
           </DialogTrigger>
@@ -265,7 +278,7 @@ export const ChallengesPage = () => {
                 <Shield className="h-4 w-4 text-primary" />
                 <span>You get 1 rescue to use if you miss a day!</span>
               </div>
-              <Button onClick={() => createChallenge.mutate()} disabled={!formData.name} className="w-full">
+              <Button onClick={() => { playClick(); createChallenge.mutate(); }} disabled={!formData.name} className="w-full">
                 Start Challenge
               </Button>
             </div>

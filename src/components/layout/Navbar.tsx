@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Menu, X, LogOut, User, Settings, Moon, Sun } from 'lucide-react';
+import { Menu, X, LogOut, User, Settings, Moon, Sun, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,20 +13,27 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth } from '@/hooks/useAuth';
 import { useAppStore } from '@/store/appStore';
+import { useAudio } from '@/hooks/useAudio';
 import { cn } from '@/lib/utils';
 
 export const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { user, profile, signOut } = useAuth();
   const { darkMode, setDarkMode } = useAppStore();
+  const { playClick } = useAudio();
   const location = useLocation();
 
   const isAuthPage = ['/auth', '/forgot-password'].includes(location.pathname);
   const isLandingPage = location.pathname === '/';
 
   const toggleDarkMode = () => {
+    playClick();
     setDarkMode(!darkMode);
     document.documentElement.classList.toggle('dark', !darkMode);
+  };
+
+  const handleClick = () => {
+    playClick();
   };
 
   return (
@@ -39,20 +46,35 @@ export const Navbar = () => {
       )}
     >
       <div className="container mx-auto flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2">
-          <motion.span
-            className="text-2xl"
-            animate={{ rotate: [0, 10, -10, 0] }}
-            transition={{ duration: 2, repeat: Infinity }}
+        <Link to="/" className="flex items-center gap-2 group" onClick={handleClick}>
+          <motion.div
+            className="relative"
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.95 }}
           >
-            ✨
-          </motion.span>
-          <span className={cn(
-            'text-xl font-bold',
-            isLandingPage ? 'text-white' : 'gradient-text'
-          )}>
-            Lifesync
-          </span>
+            <div className="w-10 h-10 rounded-xl gradient-bg flex items-center justify-center shadow-lg shadow-primary/25">
+              <Sparkles className="h-5 w-5 text-white" />
+            </div>
+            <motion.div
+              className="absolute inset-0 rounded-xl gradient-bg opacity-50"
+              animate={{ scale: [1, 1.2, 1], opacity: [0.5, 0, 0.5] }}
+              transition={{ duration: 2, repeat: Infinity }}
+            />
+          </motion.div>
+          <div className="flex flex-col">
+            <span className={cn(
+              'text-xl font-bold tracking-tight leading-none',
+              isLandingPage ? 'text-white' : 'gradient-text'
+            )}>
+              LifeSync
+            </span>
+            <span className={cn(
+              'text-[10px] font-medium tracking-widest uppercase',
+              isLandingPage ? 'text-white/70' : 'text-muted-foreground'
+            )}>
+              Your Life, Synced
+            </span>
+          </div>
         </Link>
 
         {/* Desktop Menu */}

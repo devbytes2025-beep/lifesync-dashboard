@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { format, subDays, isToday, parseISO } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useAudio } from '@/hooks/useAudio';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Celebration, MiniCelebration } from '@/components/ui/Celebration';
 import { toast } from 'sonner';
 import { Plus, Flame, CheckCircle, Calendar, Edit, Trash2, X } from 'lucide-react';
 import { Task, TaskCategory, TaskType, categoryColors } from '@/types';
@@ -21,10 +23,13 @@ type TaskCompletionRow = Database['public']['Tables']['task_completions']['Row']
 
 export const TasksPage = () => {
   const { user } = useAuth();
+  const { playClick, playSuccess, playCelebration } = useAudio();
   const queryClient = useQueryClient();
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isCompleteOpen, setIsCompleteOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<TaskRow | null>(null);
+  const [showCelebration, setShowCelebration] = useState(false);
+  const [showMiniCelebration, setShowMiniCelebration] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     reason: '',
@@ -79,6 +84,7 @@ export const TasksPage = () => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       setIsAddOpen(false);
       setFormData({ name: '', reason: '', penalty: '', task_type: 'habit', category: 'personal', end_date: '' });
+      setShowMiniCelebration(true);
       toast.success('Task created successfully!');
     },
     onError: () => toast.error('Failed to create task'),
@@ -111,6 +117,7 @@ export const TasksPage = () => {
       setIsCompleteOpen(false);
       setSelectedTask(null);
       setCompleteData({ remarks: '' });
+      setShowCelebration(true);
       toast.success('Task completed! 🎉');
     },
     onError: () => toast.error('Failed to complete task'),
@@ -144,6 +151,9 @@ export const TasksPage = () => {
 
   return (
     <div className="space-y-6">
+      <Celebration show={showCelebration} onComplete={() => setShowCelebration(false)} />
+      <MiniCelebration show={showMiniCelebration} onComplete={() => setShowMiniCelebration(false)} />
+      
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Tasks</h1>
@@ -151,7 +161,7 @@ export const TasksPage = () => {
         </div>
         <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
           <DialogTrigger asChild>
-            <Button className="gap-2">
+            <Button className="gap-2" onClick={playClick}>
               <Plus className="h-4 w-4" /> Add Task
             </Button>
           </DialogTrigger>
@@ -217,7 +227,11 @@ export const TasksPage = () => {
                   onChange={e => setFormData({ ...formData, end_date: e.target.value })}
                 />
               </div>
-              <Button onClick={() => addTask.mutate(formData)} disabled={!formData.name || !formData.reason} className="w-full">
+              <Button 
+                onClick={() => { playClick(); addTask.mutate(formData); }} 
+                disabled={!formData.name || !formData.reason} 
+                className="w-full"
+              >
                 Create Task
               </Button>
             </div>

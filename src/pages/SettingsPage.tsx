@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTheme } from 'next-themes';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useAppStore } from '@/store/appStore';
+import { useAudio } from '@/hooks/useAudio';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,17 +13,38 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { MiniCelebration } from '@/components/ui/Celebration';
 import { toast } from 'sonner';
-import { Moon, Sun, Volume2, VolumeX, Bell, BellOff, Download, Upload, Trash2, AlertTriangle } from 'lucide-react';
+import { Moon, Sun, Volume2, VolumeX, Bell, BellOff, Download, Upload, Trash2, AlertTriangle, FileUp } from 'lucide-react';
+
+interface ExportData {
+  exported_at: string;
+  user_id: string;
+  data: {
+    tasks: any[];
+    todos: any[];
+    expenses: any[];
+    diary_entries: any[];
+    challenges: any[];
+    moods: any[];
+    proof_images: any[];
+  };
+}
 
 export const SettingsPage = () => {
   const { user, profile, signOut } = useAuth();
   const { theme, setTheme } = useTheme();
   const { soundEnabled, setSoundEnabled } = useAppStore();
+  const { playClick, playSuccess, playError } = useAudio();
   const queryClient = useQueryClient();
   const [isResetOpen, setIsResetOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [resetKey, setResetKey] = useState('');
   const [resetReason, setResetReason] = useState('');
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importData, setImportData] = useState<ExportData | null>(null);
+  const [showCelebration, setShowCelebration] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const updateSettings = useMutation({
     mutationFn: async (settings: { dark_mode?: boolean; sound_enabled?: boolean; notifications_enabled?: boolean }) => {
@@ -38,20 +60,24 @@ export const SettingsPage = () => {
   });
 
   const handleThemeChange = (isDark: boolean) => {
+    playClick();
     setTheme(isDark ? 'dark' : 'light');
     updateSettings.mutate({ dark_mode: isDark });
   };
 
   const handleSoundChange = (enabled: boolean) => {
+    playClick();
     setSoundEnabled(enabled);
     updateSettings.mutate({ sound_enabled: enabled });
   };
 
   const handleNotificationsChange = (enabled: boolean) => {
+    playClick();
     updateSettings.mutate({ notifications_enabled: enabled });
   };
 
   const exportData = async () => {
+    playClick();
     try {
       const [tasks, todos, expenses, diary, challenges, moods, proofs] = await Promise.all([
         supabase.from('tasks').select('*').eq('user_id', user!.id),
@@ -63,21 +89,21 @@ export const SettingsPage = () => {
         supabase.from('proof_images').select('*').eq('user_id', user!.id),
       ]);
 
-      const exportData = {
+      const exportDataObj: ExportData = {
         exported_at: new Date().toISOString(),
         user_id: user!.id,
         data: {
-          tasks: tasks.data,
-          todos: todos.data,
-          expenses: expenses.data,
-          diary_entries: diary.data,
-          challenges: challenges.data,
-          moods: moods.data,
-          proof_images: proofs.data,
+          tasks: tasks.data || [],
+          todos: todos.data || [],
+          expenses: expenses.data || [],
+          diary_entries: diary.data || [],
+          challenges: challenges.data || [],
+          moods: moods.data || [],
+          proof_images: proofs.data || [],
         },
       };
 
-      const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify(exportDataObj, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -85,19 +111,143 @@ export const SettingsPage = () => {
       a.click();
       URL.revokeObjectURL(url);
       
+      playSuccess();
       toast.success('Data exported successfully!');
     } catch (error) {
+      playError();
       toast.error('Failed to export data');
     }
   };
 
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.name.endsWith('.json')) {
+      playError();
+      toast.error('Please select a JSON file');
+      return;
+    }
+
+    setImportFile(file);
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const data = JSON.parse(event.target?.result as string) as ExportData;
+        
+        // Validate the data structure
+        if (!data.user_id || !data.data) {
+          playError();
+          toast.error('Invalid export file format');
+          return;
+        }
+
+        // Check if the user ID matches
+        if (data.user_id !== user!.id) {
+          playError();
+          toast.error('This export file belongs to a different user. You can only import your own data.');
+          setImportFile(null);
+          return;
+        }
+
+        setImportData(data);
+        playClick();
+        setIsImportOpen(true);
+      } catch (error) {
+        playError();
+        toast.error('Failed to parse export file');
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const importUserData = async () => {
+    if (!importData) return;
+
+    playClick();
+    try {
+      // Import data in order (to handle dependencies)
+      const { data: dataToImport } = importData;
+
+      // Import tasks (without id and user_id to let DB generate them)
+      if (dataToImport.tasks?.length > 0) {
+        const tasksToInsert = dataToImport.tasks.map(({ id, user_id, ...rest }) => ({
+          ...rest,
+          user_id: user!.id,
+        }));
+        await supabase.from('tasks').insert(tasksToInsert);
+      }
+
+      // Import todos
+      if (dataToImport.todos?.length > 0) {
+        const todosToInsert = dataToImport.todos.map(({ id, user_id, ...rest }) => ({
+          ...rest,
+          user_id: user!.id,
+        }));
+        await supabase.from('todos').insert(todosToInsert);
+      }
+
+      // Import expenses
+      if (dataToImport.expenses?.length > 0) {
+        const expensesToInsert = dataToImport.expenses.map(({ id, user_id, ...rest }) => ({
+          ...rest,
+          user_id: user!.id,
+        }));
+        await supabase.from('expenses').insert(expensesToInsert);
+      }
+
+      // Import diary entries
+      if (dataToImport.diary_entries?.length > 0) {
+        const diaryToInsert = dataToImport.diary_entries.map(({ id, user_id, ...rest }) => ({
+          ...rest,
+          user_id: user!.id,
+        }));
+        await supabase.from('diary_entries').insert(diaryToInsert);
+      }
+
+      // Import challenges
+      if (dataToImport.challenges?.length > 0) {
+        const challengesToInsert = dataToImport.challenges.map(({ id, user_id, ...rest }) => ({
+          ...rest,
+          user_id: user!.id,
+        }));
+        await supabase.from('challenges').insert(challengesToInsert);
+      }
+
+      // Import moods
+      if (dataToImport.moods?.length > 0) {
+        const moodsToInsert = dataToImport.moods.map(({ id, user_id, ...rest }) => ({
+          ...rest,
+          user_id: user!.id,
+        }));
+        await supabase.from('moods').insert(moodsToInsert);
+      }
+
+      queryClient.invalidateQueries();
+      setIsImportOpen(false);
+      setImportFile(null);
+      setImportData(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      
+      setShowCelebration(true);
+      toast.success('Data imported successfully!');
+    } catch (error) {
+      playError();
+      toast.error('Failed to import data');
+    }
+  };
+
   const resetAllData = async () => {
+    playClick();
     if (resetKey !== profile?.secret_key) {
+      playError();
       toast.error('Invalid secret key');
       return;
     }
 
     if (!resetReason) {
+      playError();
       toast.error('Please provide a reason');
       return;
     }
@@ -125,14 +275,18 @@ export const SettingsPage = () => {
       setResetKey('');
       setResetReason('');
       queryClient.invalidateQueries();
+      playSuccess();
       toast.success('All data has been reset');
     } catch (error) {
+      playError();
       toast.error('Failed to reset data');
     }
   };
 
   return (
     <div className="space-y-6 max-w-2xl mx-auto">
+      <MiniCelebration show={showCelebration} onComplete={() => setShowCelebration(false)} />
+      
       <div>
         <h1 className="text-3xl font-bold">Settings</h1>
         <p className="text-muted-foreground">Customize your experience</p>
@@ -202,6 +356,74 @@ export const SettingsPage = () => {
             <Download className="h-5 w-5" />
             Export All Data (JSON)
           </Button>
+
+          {/* Import Data */}
+          <div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json"
+              className="hidden"
+              onChange={handleFileSelect}
+            />
+            <Button
+              variant="outline"
+              className="w-full justify-start gap-3"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="h-5 w-5" />
+              Import Data (JSON)
+            </Button>
+            <p className="text-xs text-muted-foreground mt-1 ml-1">
+              Only import files from your own account
+            </p>
+          </div>
+
+          <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
+            <DialogContent className="glass-card border-white/20">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2 text-primary">
+                  <FileUp className="h-5 w-5" />
+                  Import Data
+                </DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4 mt-4">
+                <p className="text-muted-foreground">
+                  You're about to import data from: <span className="font-medium">{importFile?.name}</span>
+                </p>
+                {importData && (
+                  <div className="p-3 rounded-lg bg-muted/50 space-y-1 text-sm">
+                    <p>📋 Tasks: {importData.data.tasks?.length || 0}</p>
+                    <p>✅ Todos: {importData.data.todos?.length || 0}</p>
+                    <p>💰 Expenses: {importData.data.expenses?.length || 0}</p>
+                    <p>📖 Diary entries: {importData.data.diary_entries?.length || 0}</p>
+                    <p>🎯 Challenges: {importData.data.challenges?.length || 0}</p>
+                    <p>😊 Moods: {importData.data.moods?.length || 0}</p>
+                  </div>
+                )}
+                <p className="text-sm text-warning flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4" />
+                  This will add new records. Existing data will not be deleted.
+                </p>
+                <div className="flex gap-2">
+                  <Button variant="outline" onClick={() => {
+                    setIsImportOpen(false);
+                    setImportFile(null);
+                    setImportData(null);
+                    if (fileInputRef.current) fileInputRef.current.value = '';
+                  }} className="flex-1">
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={importUserData}
+                    className="flex-1 gap-2"
+                  >
+                    <Upload className="h-4 w-4" /> Import Data
+                  </Button>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
 
           <Dialog open={isResetOpen} onOpenChange={setIsResetOpen}>
             <DialogTrigger asChild>
