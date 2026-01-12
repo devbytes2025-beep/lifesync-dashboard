@@ -14,14 +14,16 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth } from '@/hooks/useAuth';
 import { useAppStore } from '@/store/appStore';
 import { useAudio } from '@/hooks/useAudio';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 
 export const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { user, profile, signOut } = useAuth();
-  const { darkMode, setDarkMode } = useAppStore();
+  const { darkMode, setDarkMode, setSidebarOpen, sidebarOpen } = useAppStore();
   const { playClick } = useAudio();
   const location = useLocation();
+  const isMobile = useIsMobile();
 
   const isAuthPage = ['/auth', '/forgot-password'].includes(location.pathname);
   const isLandingPage = location.pathname === '/';
@@ -143,14 +145,26 @@ export const Navbar = () => {
         </div>
 
         {/* Mobile Menu Toggle */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="md:hidden"
-          onClick={() => setIsOpen(!isOpen)}
-        >
-          {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-        </Button>
+        <div className="flex items-center gap-2 md:hidden">
+          {user && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+            >
+              <Menu className="h-6 w-6" />
+            </Button>
+          )}
+          {!user && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setIsOpen(!isOpen)}
+            >
+              {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Mobile Menu */}

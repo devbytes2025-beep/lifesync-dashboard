@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard,
   CheckSquare,
@@ -13,10 +13,12 @@ import {
   Monitor,
   ChevronLeft,
   ChevronRight,
+  X,
 } from 'lucide-react';
-import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useAppStore } from '@/store/appStore';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 const navItems = [
   { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard' },
@@ -32,64 +34,110 @@ const navItems = [
 ];
 
 export const Sidebar = () => {
-  const [collapsed, setCollapsed] = useState(false);
+  const { sidebarOpen, setSidebarOpen } = useAppStore();
   const location = useLocation();
+  const isMobile = useIsMobile();
+
+  const handleNavClick = () => {
+    if (isMobile) {
+      setSidebarOpen(false);
+    }
+  };
 
   return (
-    <motion.aside
-      initial={{ x: -100 }}
-      animate={{ x: 0, width: collapsed ? 80 : 240 }}
-      className="fixed left-0 top-16 bottom-0 z-40 glass-card rounded-none border-l-0 border-b-0 overflow-hidden"
-    >
-      <div className="flex flex-col h-full py-4">
-        <div className="flex-1 px-3 space-y-1 overflow-y-auto custom-scrollbar">
-          {navItems.map((item) => {
-            const isActive = location.pathname === item.path;
-            return (
-              <Link key={item.path} to={item.path}>
-                <motion.div
-                  whileHover={{ x: 4 }}
-                  className={cn(
-                    'flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors',
-                    isActive
-                      ? 'gradient-bg text-white'
-                      : 'hover:bg-muted text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  <item.icon className="h-5 w-5 flex-shrink-0" />
-                  {!collapsed && (
-                    <motion.span
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      className="text-sm font-medium"
-                    >
-                      {item.label}
-                    </motion.span>
-                  )}
-                </motion.div>
-              </Link>
-            );
-          })}
-        </div>
+    <>
+      {/* Mobile Overlay */}
+      <AnimatePresence>
+        {isMobile && sidebarOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+            onClick={() => setSidebarOpen(false)}
+          />
+        )}
+      </AnimatePresence>
 
-        <div className="px-3 pt-4 border-t border-border">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setCollapsed(!collapsed)}
-            className="w-full justify-center"
-          >
-            {collapsed ? (
-              <ChevronRight className="h-4 w-4" />
-            ) : (
-              <>
-                <ChevronLeft className="h-4 w-4 mr-2" />
-                <span>Collapse</span>
-              </>
-            )}
-          </Button>
+      {/* Sidebar */}
+      <motion.aside
+        initial={false}
+        animate={{ 
+          x: isMobile ? (sidebarOpen ? 0 : -280) : 0,
+          width: isMobile ? 280 : (sidebarOpen ? 240 : 80)
+        }}
+        transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+        className={cn(
+          "fixed left-0 top-16 bottom-0 z-40 glass-card rounded-none border-l-0 border-b-0 overflow-hidden",
+          isMobile && !sidebarOpen && "pointer-events-none"
+        )}
+      >
+        <div className="flex flex-col h-full py-4">
+          {/* Mobile close button */}
+          {isMobile && (
+            <div className="px-3 pb-2 flex justify-end lg:hidden">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setSidebarOpen(false)}
+              >
+                <X className="h-5 w-5" />
+              </Button>
+            </div>
+          )}
+          
+          <div className="flex-1 px-3 space-y-1 overflow-y-auto custom-scrollbar">
+            {navItems.map((item) => {
+              const isActive = location.pathname === item.path;
+              return (
+                <Link key={item.path} to={item.path} onClick={handleNavClick}>
+                  <motion.div
+                    whileHover={{ x: 4 }}
+                    className={cn(
+                      'flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors',
+                      isActive
+                        ? 'gradient-bg text-white'
+                        : 'hover:bg-muted text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    <item.icon className="h-5 w-5 flex-shrink-0" />
+                    {(sidebarOpen || isMobile) && (
+                      <motion.span
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        className="text-sm font-medium"
+                      >
+                        {item.label}
+                      </motion.span>
+                    )}
+                  </motion.div>
+                </Link>
+              );
+            })}
+          </div>
+
+          {/* Collapse button - desktop only */}
+          {!isMobile && (
+            <div className="px-3 pt-4 border-t border-border">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSidebarOpen(!sidebarOpen)}
+                className="w-full justify-center"
+              >
+                {!sidebarOpen ? (
+                  <ChevronRight className="h-4 w-4" />
+                ) : (
+                  <>
+                    <ChevronLeft className="h-4 w-4 mr-2" />
+                    <span>Collapse</span>
+                  </>
+                )}
+              </Button>
+            </div>
+          )}
         </div>
-      </div>
-    </motion.aside>
+      </motion.aside>
+    </>
   );
 };
