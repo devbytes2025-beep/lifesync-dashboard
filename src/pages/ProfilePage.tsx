@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { toast } from 'sonner';
-import { User, Camera, Key, Shield, Calendar, Mail } from 'lucide-react';
+import { User, Camera, Shield, Calendar, Mail } from 'lucide-react';
 
 export const ProfilePage = () => {
   const { user, profile } = useAuth();
@@ -108,19 +108,19 @@ export const ProfilePage = () => {
   };
 
   return (
-    <div className="space-y-6 max-w-2xl mx-auto">
+    <div className="space-y-4 sm:space-y-6 max-w-2xl mx-auto">
       <div>
-        <h1 className="text-3xl font-bold">Profile</h1>
-        <p className="text-muted-foreground">Manage your account information</p>
+        <h1 className="text-2xl sm:text-3xl font-bold">Profile</h1>
+        <p className="text-sm sm:text-base text-muted-foreground">Manage your account information</p>
       </div>
 
       {/* Profile Completion */}
-      <GlassCard>
+      <GlassCard className="p-3 sm:p-4">
         <div className="flex items-center justify-between mb-2">
-          <span className="font-medium">Profile Completion</span>
-          <span className="text-primary font-bold">{profileCompletion()}%</span>
+          <span className="font-medium text-sm sm:text-base">Profile Completion</span>
+          <span className="text-primary font-bold text-sm sm:text-base">{profileCompletion()}%</span>
         </div>
-        <div className="h-2 bg-muted rounded-full overflow-hidden">
+        <div className="h-1.5 sm:h-2 bg-muted rounded-full overflow-hidden">
           <motion.div
             initial={{ width: 0 }}
             animate={{ width: `${profileCompletion()}%` }}
@@ -130,16 +130,16 @@ export const ProfilePage = () => {
       </GlassCard>
 
       {/* Avatar */}
-      <GlassCard className="flex flex-col items-center gap-4">
+      <GlassCard className="flex flex-col items-center gap-3 sm:gap-4 p-4 sm:p-6">
         <div className="relative">
-          <Avatar className="w-24 h-24">
+          <Avatar className="w-20 h-20 sm:w-24 sm:h-24">
             <AvatarImage src={profile?.avatar_url || undefined} />
-            <AvatarFallback className="text-2xl gradient-bg text-white">
+            <AvatarFallback className="text-xl sm:text-2xl gradient-bg text-white">
               {getInitials(profile?.username || '')}
             </AvatarFallback>
           </Avatar>
-          <label className="absolute bottom-0 right-0 p-2 rounded-full bg-primary text-primary-foreground cursor-pointer hover:bg-primary/90 transition-colors">
-            <Camera className="h-4 w-4" />
+          <label className="absolute bottom-0 right-0 p-1.5 sm:p-2 rounded-full bg-primary text-primary-foreground cursor-pointer hover:bg-primary/90 transition-colors">
+            <Camera className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             <input
               type="file"
               accept="image/*"
@@ -149,49 +149,51 @@ export const ProfilePage = () => {
             />
           </label>
         </div>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs sm:text-sm text-muted-foreground text-center">
           {uploading ? 'Uploading...' : 'Click the camera to change avatar'}
         </p>
       </GlassCard>
 
       {/* Profile Form */}
-      <GlassCard>
-        <h3 className="font-semibold mb-4 flex items-center gap-2">
-          <User className="h-5 w-5" />
+      <GlassCard className="p-3 sm:p-4">
+        <h3 className="font-semibold mb-3 sm:mb-4 flex items-center gap-2 text-sm sm:text-base">
+          <User className="h-4 w-4 sm:h-5 sm:w-5" />
           Personal Information
         </h3>
-        <div className="space-y-4">
+        <div className="space-y-3 sm:space-y-4">
           <div>
-            <Label>Username</Label>
+            <Label className="text-xs sm:text-sm">Username</Label>
             <Input
               value={formData.username}
               onChange={e => setFormData({ ...formData, username: e.target.value })}
               placeholder="Your username"
+              className="mt-1"
             />
           </div>
 
           <div>
-            <Label>Email</Label>
-            <div className="flex items-center gap-2">
-              <Mail className="h-4 w-4 text-muted-foreground" />
-              <span className="text-muted-foreground">{profile?.email}</span>
+            <Label className="text-xs sm:text-sm">Email</Label>
+            <div className="flex items-center gap-2 mt-1">
+              <Mail className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+              <span className="text-muted-foreground text-sm truncate">{profile?.email}</span>
             </div>
           </div>
 
           <div>
-            <Label>Bio</Label>
+            <Label className="text-xs sm:text-sm">Bio</Label>
             <Textarea
               value={formData.bio}
               onChange={e => setFormData({ ...formData, bio: e.target.value })}
               placeholder="Tell us about yourself..."
+              className="mt-1"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div>
-              <Label>Gender</Label>
+              <Label className="text-xs sm:text-sm">Gender</Label>
               <Select value={formData.gender} onValueChange={v => setFormData({ ...formData, gender: v })}>
-                <SelectTrigger><SelectValue placeholder="Select gender" /></SelectTrigger>
+                <SelectTrigger className="mt-1"><SelectValue placeholder="Select gender" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="male">Male</SelectItem>
                   <SelectItem value="female">Female</SelectItem>
@@ -202,11 +204,12 @@ export const ProfilePage = () => {
             </div>
 
             <div>
-              <Label>Date of Birth</Label>
+              <Label className="text-xs sm:text-sm">Date of Birth</Label>
               <Input
                 type="date"
                 value={formData.date_of_birth}
                 onChange={e => setFormData({ ...formData, date_of_birth: e.target.value })}
+                className="mt-1"
               />
             </div>
           </div>
@@ -218,15 +221,15 @@ export const ProfilePage = () => {
       </GlassCard>
 
       {/* Security */}
-      <GlassCard>
-        <h3 className="font-semibold mb-4 flex items-center gap-2">
-          <Shield className="h-5 w-5" />
+      <GlassCard className="p-3 sm:p-4">
+        <h3 className="font-semibold mb-3 sm:mb-4 flex items-center gap-2 text-sm sm:text-base">
+          <Shield className="h-4 w-4 sm:h-5 sm:w-5" />
           Security
         </h3>
-        <div className="space-y-4">
+        <div className="space-y-3 sm:space-y-4">
           <div>
-            <Label>Secret Key</Label>
-            <p className="text-sm text-muted-foreground mb-2">
+            <Label className="text-xs sm:text-sm">Secret Key</Label>
+            <p className="text-xs text-muted-foreground mb-2">
               Keep this key safe. You'll need it to reset your data.
             </p>
             <div className="flex gap-2">
@@ -234,21 +237,22 @@ export const ProfilePage = () => {
                 type={showSecretKey ? 'text' : 'password'}
                 value={profile?.secret_key || ''}
                 readOnly
-                className="font-mono"
+                className="font-mono text-xs sm:text-sm"
               />
               <Button
                 variant="outline"
                 onClick={() => setShowSecretKey(!showSecretKey)}
+                className="flex-shrink-0 text-xs sm:text-sm"
               >
                 {showSecretKey ? 'Hide' : 'Show'}
               </Button>
             </div>
           </div>
 
-          <div className="pt-4 border-t">
-            <div className="flex items-center gap-2 text-muted-foreground text-sm">
-              <Calendar className="h-4 w-4" />
-              <span>
+          <div className="pt-3 sm:pt-4 border-t">
+            <div className="flex items-center gap-2 text-muted-foreground text-xs sm:text-sm">
+              <Calendar className="h-4 w-4 flex-shrink-0" />
+              <span className="truncate">
                 Member since {profile?.created_at ? format(new Date(profile.created_at), 'MMMM d, yyyy') : '-'}
               </span>
             </div>

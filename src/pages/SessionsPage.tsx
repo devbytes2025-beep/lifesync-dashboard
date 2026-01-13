@@ -16,14 +16,12 @@ export const SessionsPage = () => {
   const { user, signOut } = useAuth();
   const queryClient = useQueryClient();
 
-  // Create or update current session on page load
   useEffect(() => {
     const createOrUpdateSession = async () => {
       if (!user) return;
       
       const deviceName = getDeviceName();
       
-      // Check if session exists for today
       const { data: existingSession } = await supabase
         .from('sessions')
         .select('*')
@@ -33,13 +31,11 @@ export const SessionsPage = () => {
         .single();
       
       if (existingSession) {
-        // Update last activity
         await supabase
           .from('sessions')
           .update({ last_activity: new Date().toISOString() })
           .eq('id', existingSession.id);
       } else {
-        // Create new session
         await supabase.from('sessions').insert({
           user_id: user.id,
           device_name: deviceName,
@@ -100,15 +96,15 @@ export const SessionsPage = () => {
   const inactiveSessions = sessions.filter(s => !s.is_active);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Sessions</h1>
-          <p className="text-muted-foreground">Manage your active sessions</p>
+          <h1 className="text-2xl sm:text-3xl font-bold">Sessions</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">Manage your active sessions</p>
         </div>
         <Button
           variant="destructive"
-          className="gap-2"
+          className="gap-2 w-full sm:w-auto text-sm"
           onClick={() => endAllSessions.mutate()}
           disabled={activeSessions.length === 0}
         >
@@ -117,39 +113,39 @@ export const SessionsPage = () => {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <GlassCard className="flex items-center gap-4">
-          <div className="p-3 rounded-xl bg-green-500/10">
-            <Shield className="h-6 w-6 text-green-500" />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <GlassCard className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4">
+          <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-green-500/10 flex-shrink-0">
+            <Shield className="h-5 w-5 sm:h-6 sm:w-6 text-green-500" />
           </div>
-          <div>
-            <p className="text-2xl font-bold">{activeSessions.length}</p>
-            <p className="text-sm text-muted-foreground">Active Sessions</p>
+          <div className="min-w-0">
+            <p className="text-xl sm:text-2xl font-bold">{activeSessions.length}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground truncate">Active</p>
           </div>
         </GlassCard>
 
-        <GlassCard className="flex items-center gap-4">
-          <div className="p-3 rounded-xl bg-muted">
-            <Globe className="h-6 w-6 text-muted-foreground" />
+        <GlassCard className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4">
+          <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-muted flex-shrink-0">
+            <Globe className="h-5 w-5 sm:h-6 sm:w-6 text-muted-foreground" />
           </div>
-          <div>
-            <p className="text-2xl font-bold">{sessions.length}</p>
-            <p className="text-sm text-muted-foreground">Total Sessions</p>
+          <div className="min-w-0">
+            <p className="text-xl sm:text-2xl font-bold">{sessions.length}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground truncate">Total</p>
           </div>
         </GlassCard>
       </div>
 
       {/* Active Sessions */}
       <div>
-        <h3 className="text-lg font-semibold mb-4">Active Sessions</h3>
+        <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Active Sessions</h3>
         {isLoading ? (
-          <div className="text-center py-12">Loading sessions...</div>
+          <div className="text-center py-8 sm:py-12 text-sm">Loading sessions...</div>
         ) : activeSessions.length === 0 ? (
-          <GlassCard className="text-center py-8">
-            <p className="text-muted-foreground">No active sessions</p>
+          <GlassCard className="text-center py-6 sm:py-8">
+            <p className="text-muted-foreground text-sm">No active sessions</p>
           </GlassCard>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2 sm:space-y-3">
             <AnimatePresence>
               {activeSessions.map(session => (
                 <motion.div
@@ -158,23 +154,25 @@ export const SessionsPage = () => {
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 20 }}
                 >
-                  <GlassCard className="flex items-center gap-4">
-                    {getDeviceIcon(session.device_name || '')}
-                    <div className="flex-1">
-                      <p className="font-medium">{session.device_name || 'Unknown Device'}</p>
-                      <p className="text-sm text-muted-foreground">
-                        Last active: {format(new Date(session.last_activity || session.created_at), 'MMM d, yyyy HH:mm')}
+                  <GlassCard className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4">
+                    <div className="flex-shrink-0">
+                      {getDeviceIcon(session.device_name || '')}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-sm sm:text-base truncate">{session.device_name || 'Unknown Device'}</p>
+                      <p className="text-xs sm:text-sm text-muted-foreground truncate">
+                        Last: {format(new Date(session.last_activity || session.created_at), 'MMM d, HH:mm')}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="flex items-center gap-1 text-green-500 text-sm">
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <span className="hidden sm:flex items-center gap-1 text-green-500 text-xs sm:text-sm">
                         <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
                         Active
                       </span>
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="text-destructive"
+                        className="text-destructive h-8 w-8"
                         onClick={() => endSession.mutate(session.id)}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -191,18 +189,20 @@ export const SessionsPage = () => {
       {/* Session History */}
       {inactiveSessions.length > 0 && (
         <div>
-          <h3 className="text-lg font-semibold mb-4 text-muted-foreground">Session History</h3>
-          <div className="space-y-3">
+          <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4 text-muted-foreground">Session History</h3>
+          <div className="space-y-2 sm:space-y-3">
             {inactiveSessions.slice(0, 10).map(session => (
-              <GlassCard key={session.id} className="flex items-center gap-4 opacity-60">
-                {getDeviceIcon(session.device_name || '')}
-                <div className="flex-1">
-                  <p className="font-medium">{session.device_name || 'Unknown Device'}</p>
-                  <p className="text-sm text-muted-foreground">
-                    Ended: {format(new Date(session.last_activity || session.created_at), 'MMM d, yyyy HH:mm')}
+              <GlassCard key={session.id} className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4 opacity-60">
+                <div className="flex-shrink-0">
+                  {getDeviceIcon(session.device_name || '')}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-sm sm:text-base truncate">{session.device_name || 'Unknown Device'}</p>
+                  <p className="text-xs sm:text-sm text-muted-foreground truncate">
+                    Ended: {format(new Date(session.last_activity || session.created_at), 'MMM d, HH:mm')}
                   </p>
                 </div>
-                <span className="text-sm text-muted-foreground">Ended</span>
+                <span className="text-xs sm:text-sm text-muted-foreground flex-shrink-0">Ended</span>
               </GlassCard>
             ))}
           </div>
@@ -224,9 +224,9 @@ function getDeviceName() {
 
 function getDeviceIcon(deviceName: string) {
   const name = deviceName.toLowerCase();
-  if (name.includes('mobile')) return <Smartphone className="h-10 w-10 text-muted-foreground" />;
-  if (name.includes('tablet')) return <Tablet className="h-10 w-10 text-muted-foreground" />;
-  return <Monitor className="h-10 w-10 text-muted-foreground" />;
+  if (name.includes('mobile')) return <Smartphone className="h-8 w-8 sm:h-10 sm:w-10 text-muted-foreground" />;
+  if (name.includes('tablet')) return <Tablet className="h-8 w-8 sm:h-10 sm:w-10 text-muted-foreground" />;
+  return <Monitor className="h-8 w-8 sm:h-10 sm:w-10 text-muted-foreground" />;
 }
 
 export default SessionsPage;

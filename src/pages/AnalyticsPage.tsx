@@ -132,7 +132,7 @@ export const AnalyticsPage = () => {
     .filter(t => t.is_active)
     .sort((a, b) => (b.streak_count || 0) - (a.streak_count || 0))
     .map(t => ({
-      name: t.name.length > 20 ? t.name.slice(0, 20) + '...' : t.name,
+      name: t.name.length > 12 ? t.name.slice(0, 12) + '...' : t.name,
       fullName: t.name,
       currentStreak: t.streak_count || 0,
       bestStreak: t.best_streak || 0,
@@ -146,14 +146,14 @@ export const AnalyticsPage = () => {
   const completedChallenges = challenges.filter(c => c.status === 'completed').length;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Analytics</h1>
-          <p className="text-muted-foreground">Track your progress over time</p>
+          <h1 className="text-2xl sm:text-3xl font-bold">Analytics</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">Track your progress over time</p>
         </div>
         <Select value={dateRange} onValueChange={setDateRange}>
-          <SelectTrigger className="w-40">
+          <SelectTrigger className="w-full sm:w-40">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -166,65 +166,66 @@ export const AnalyticsPage = () => {
       </div>
 
       {/* Summary Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <GlassCard className="flex items-center gap-4">
-          <div className="p-3 rounded-xl bg-primary/10">
-            <TrendingUp className="h-6 w-6 text-primary" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <GlassCard className="flex items-center gap-2 sm:gap-4 p-3 sm:p-4">
+          <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-primary/10 flex-shrink-0">
+            <TrendingUp className="h-4 w-4 sm:h-6 sm:w-6 text-primary" />
           </div>
-          <div>
-            <p className="text-2xl font-bold">{totalCompletions}</p>
-            <p className="text-sm text-muted-foreground">Task Completions</p>
-          </div>
-        </GlassCard>
-
-        <GlassCard className="flex items-center gap-4">
-          <div className="p-3 rounded-xl bg-green-500/10">
-            <DollarSign className="h-6 w-6 text-green-500" />
-          </div>
-          <div>
-            <p className="text-2xl font-bold">₹{totalExpenses.toLocaleString()}</p>
-            <p className="text-sm text-muted-foreground">Total Spent</p>
+          <div className="min-w-0">
+            <p className="text-lg sm:text-2xl font-bold">{totalCompletions}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground truncate">Completions</p>
           </div>
         </GlassCard>
 
-        <GlassCard className="flex items-center gap-4">
-          <div className="p-3 rounded-xl bg-orange-500/10">
-            <Flame className="h-6 w-6 text-orange-500" />
+        <GlassCard className="flex items-center gap-2 sm:gap-4 p-3 sm:p-4">
+          <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-green-500/10 flex-shrink-0">
+            <DollarSign className="h-4 w-4 sm:h-6 sm:w-6 text-green-500" />
           </div>
-          <div>
-            <p className="text-2xl font-bold">{avgDailyCompletions.toFixed(1)}</p>
-            <p className="text-sm text-muted-foreground">Avg Daily Tasks</p>
+          <div className="min-w-0">
+            <p className="text-base sm:text-2xl font-bold truncate">₹{totalExpenses.toLocaleString()}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground truncate">Total Spent</p>
           </div>
         </GlassCard>
 
-        <GlassCard className="flex items-center gap-4">
-          <div className="p-3 rounded-xl bg-accent/10">
-            <Target className="h-6 w-6 text-accent" />
+        <GlassCard className="flex items-center gap-2 sm:gap-4 p-3 sm:p-4">
+          <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-orange-500/10 flex-shrink-0">
+            <Flame className="h-4 w-4 sm:h-6 sm:w-6 text-orange-500" />
           </div>
-          <div>
-            <p className="text-2xl font-bold">{completedChallenges}</p>
-            <p className="text-sm text-muted-foreground">Challenges Won</p>
+          <div className="min-w-0">
+            <p className="text-lg sm:text-2xl font-bold">{avgDailyCompletions.toFixed(1)}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground truncate">Avg Daily</p>
+          </div>
+        </GlassCard>
+
+        <GlassCard className="flex items-center gap-2 sm:gap-4 p-3 sm:p-4">
+          <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-accent/10 flex-shrink-0">
+            <Target className="h-4 w-4 sm:h-6 sm:w-6 text-accent" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-lg sm:text-2xl font-bold">{completedChallenges}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground truncate">Won</p>
           </div>
         </GlassCard>
       </div>
 
       {/* Productivity Chart */}
-      <GlassCard>
-        <h3 className="font-semibold mb-4 flex items-center gap-2">
-          <TrendingUp className="h-5 w-5 text-primary" />
+      <GlassCard className="p-3 sm:p-4">
+        <h3 className="font-semibold mb-3 sm:mb-4 flex items-center gap-2 text-sm sm:text-base">
+          <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
           Productivity Trend
         </h3>
-        <div className="h-64">
+        <div className="h-48 sm:h-64">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={productivityData}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-              <XAxis dataKey="date" className="text-xs" />
-              <YAxis className="text-xs" />
+              <XAxis dataKey="date" className="text-xs" tick={{ fontSize: 10 }} />
+              <YAxis className="text-xs" tick={{ fontSize: 10 }} />
               <Tooltip 
                 contentStyle={{ 
                   backgroundColor: 'hsl(var(--card))', 
                   border: '1px solid hsl(var(--border))',
-                  borderRadius: '8px'
+                  borderRadius: '8px',
+                  fontSize: '12px'
                 }} 
               />
               <Line type="monotone" dataKey="completions" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
@@ -234,35 +235,36 @@ export const AnalyticsPage = () => {
       </GlassCard>
 
       {/* Individual Task Streaks Bar Chart */}
-      <GlassCard>
-        <h3 className="font-semibold mb-4 flex items-center gap-2">
-          <Flame className="h-5 w-5 text-orange-500" />
+      <GlassCard className="p-3 sm:p-4">
+        <h3 className="font-semibold mb-3 sm:mb-4 flex items-center gap-2 text-sm sm:text-base">
+          <Flame className="h-4 w-4 sm:h-5 sm:w-5 text-orange-500" />
           Individual Task Streaks
         </h3>
         {allTaskStreakData.length === 0 ? (
-          <p className="text-center text-muted-foreground py-8">No active tasks with streaks yet</p>
+          <p className="text-center text-muted-foreground py-6 sm:py-8 text-sm">No active tasks with streaks yet</p>
         ) : (
-          <div className="h-80">
+          <div className="h-60 sm:h-80">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart 
                 data={allTaskStreakData} 
                 layout="vertical"
-                margin={{ left: 20, right: 20 }}
+                margin={{ left: 10, right: 10 }}
               >
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                <XAxis type="number" className="text-xs" />
+                <XAxis type="number" className="text-xs" tick={{ fontSize: 10 }} />
                 <YAxis 
                   dataKey="name" 
                   type="category" 
                   className="text-xs" 
-                  width={150}
-                  tick={{ fontSize: 11 }}
+                  width={80}
+                  tick={{ fontSize: 9 }}
                 />
                 <Tooltip 
                   contentStyle={{ 
                     backgroundColor: 'hsl(var(--card))', 
                     border: '1px solid hsl(var(--border))',
-                    borderRadius: '8px'
+                    borderRadius: '8px',
+                    fontSize: '12px'
                   }}
                   formatter={(value, name) => [
                     `${value} days`, 
@@ -273,7 +275,7 @@ export const AnalyticsPage = () => {
                     return task?.fullName || label;
                   }}
                 />
-                <Legend />
+                <Legend wrapperStyle={{ fontSize: '11px' }} />
                 <Bar 
                   dataKey="currentStreak" 
                   fill="hsl(var(--primary))" 
@@ -292,32 +294,32 @@ export const AnalyticsPage = () => {
         )}
       </GlassCard>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         {/* Mood Distribution */}
-        <GlassCard>
-          <h3 className="font-semibold mb-4 flex items-center gap-2">
-            <Smile className="h-5 w-5 text-yellow-500" />
+        <GlassCard className="p-3 sm:p-4">
+          <h3 className="font-semibold mb-3 sm:mb-4 flex items-center gap-2 text-sm sm:text-base">
+            <Smile className="h-4 w-4 sm:h-5 sm:w-5 text-yellow-500" />
             Mood Distribution
           </h3>
           {moodData.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8">No mood data yet</p>
+            <p className="text-center text-muted-foreground py-6 sm:py-8 text-sm">No mood data yet</p>
           ) : (
-            <div className="h-64">
+            <div className="h-48 sm:h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     data={moodData}
                     cx="50%"
                     cy="50%"
-                    outerRadius={80}
+                    outerRadius="70%"
                     dataKey="value"
-                    label={({ name, emoji }) => `${emoji} ${name}`}
+                    label={({ emoji }) => emoji}
                   >
                     {moodData.map((_, index) => (
                       <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                     ))}
                   </Pie>
-                  <Tooltip />
+                  <Tooltip contentStyle={{ fontSize: '12px' }} />
                 </PieChart>
               </ResponsiveContainer>
             </div>
@@ -325,25 +327,26 @@ export const AnalyticsPage = () => {
         </GlassCard>
 
         {/* Expense by Category */}
-        <GlassCard>
-          <h3 className="font-semibold mb-4 flex items-center gap-2">
-            <DollarSign className="h-5 w-5 text-green-500" />
+        <GlassCard className="p-3 sm:p-4">
+          <h3 className="font-semibold mb-3 sm:mb-4 flex items-center gap-2 text-sm sm:text-base">
+            <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 text-green-500" />
             Expenses by Category
           </h3>
           {expenseData.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8">No expense data yet</p>
+            <p className="text-center text-muted-foreground py-6 sm:py-8 text-sm">No expense data yet</p>
           ) : (
-            <div className="h-64">
+            <div className="h-48 sm:h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={expenseData} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis type="number" className="text-xs" />
-                  <YAxis dataKey="name" type="category" className="text-xs capitalize" width={80} />
+                  <XAxis type="number" className="text-xs" tick={{ fontSize: 10 }} />
+                  <YAxis dataKey="name" type="category" className="text-xs capitalize" width={60} tick={{ fontSize: 9 }} />
                   <Tooltip 
                     contentStyle={{ 
                       backgroundColor: 'hsl(var(--card))', 
                       border: '1px solid hsl(var(--border))',
-                      borderRadius: '8px'
+                      borderRadius: '8px',
+                      fontSize: '12px'
                     }}
                     formatter={(value) => [`₹${Number(value).toLocaleString()}`, 'Amount']}
                   />
@@ -356,25 +359,26 @@ export const AnalyticsPage = () => {
       </div>
 
       {/* Task Streaks */}
-      <GlassCard>
-        <h3 className="font-semibold mb-4 flex items-center gap-2">
-          <Flame className="h-5 w-5 text-orange-500" />
+      <GlassCard className="p-3 sm:p-4">
+        <h3 className="font-semibold mb-3 sm:mb-4 flex items-center gap-2 text-sm sm:text-base">
+          <Flame className="h-4 w-4 sm:h-5 sm:w-5 text-orange-500" />
           Top Task Streaks
         </h3>
         {taskStreakData.length === 0 ? (
-          <p className="text-center text-muted-foreground py-8">No streak data yet</p>
+          <p className="text-center text-muted-foreground py-6 sm:py-8 text-sm">No streak data yet</p>
         ) : (
-          <div className="h-64">
+          <div className="h-48 sm:h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={taskStreakData}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                <XAxis dataKey="name" className="text-xs" />
-                <YAxis className="text-xs" />
+                <XAxis dataKey="name" className="text-xs" tick={{ fontSize: 9 }} />
+                <YAxis className="text-xs" tick={{ fontSize: 10 }} />
                 <Tooltip 
                   contentStyle={{ 
                     backgroundColor: 'hsl(var(--card))', 
                     border: '1px solid hsl(var(--border))',
-                    borderRadius: '8px'
+                    borderRadius: '8px',
+                    fontSize: '12px'
                   }} 
                 />
                 <Bar dataKey="streak" fill="hsl(var(--primary))" name="Current Streak" radius={[4, 4, 0, 0]} />

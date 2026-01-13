@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { format, addDays, differenceInDays, eachDayOfInterval, isSameDay } from 'date-fns';
+import { format, addDays, eachDayOfInterval, isSameDay } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useAudio } from '@/hooks/useAudio';
@@ -16,7 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import { Celebration, MiniCelebration } from '@/components/ui/Celebration';
 import { toast } from 'sonner';
-import { Plus, Trophy, Target, CheckCircle, XCircle, Flame, Calendar, Shield } from 'lucide-react';
+import { Plus, Trophy, Target, CheckCircle, XCircle, Flame, Shield } from 'lucide-react';
 import { ChallengeDuration, ChallengeStatus } from '@/types';
 import { Database } from '@/integrations/supabase/types';
 
@@ -43,10 +43,9 @@ const durationDays: Record<ChallengeDuration, number> = {
 
 export const ChallengesPage = () => {
   const { user } = useAuth();
-  const { playClick, playSuccess, playCelebration } = useAudio();
+  const { playClick, playSuccess } = useAudio();
   const queryClient = useQueryClient();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [selectedChallenge, setSelectedChallenge] = useState<ChallengeRow | null>(null);
   const [showCelebration, setShowCelebration] = useState(false);
   const [showMiniCelebration, setShowMiniCelebration] = useState(false);
   const [formData, setFormData] = useState({
@@ -163,7 +162,6 @@ export const ChallengesPage = () => {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['challenges'] });
-      setSelectedChallenge(null);
       if (variables.status === 'completed') {
         setShowCelebration(true);
       }
@@ -226,46 +224,48 @@ export const ChallengesPage = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <Celebration show={showCelebration} onComplete={() => setShowCelebration(false)} />
       <MiniCelebration show={showMiniCelebration} onComplete={() => setShowMiniCelebration(false)} />
       
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Challenges</h1>
-          <p className="text-muted-foreground">Push yourself to new heights</p>
+          <h1 className="text-2xl sm:text-3xl font-bold">Challenges</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">Push yourself to new heights</p>
         </div>
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
           <DialogTrigger asChild>
-            <Button className="gap-2" onClick={playClick}>
+            <Button className="gap-2 w-full sm:w-auto" onClick={playClick}>
               <Plus className="h-4 w-4" /> New Challenge
             </Button>
           </DialogTrigger>
-          <DialogContent className="glass-card border-white/20">
+          <DialogContent className="glass-card border-white/20 max-w-lg mx-4 sm:mx-auto">
             <DialogHeader>
               <DialogTitle>Create Challenge</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 mt-4">
               <div>
-                <Label>Challenge Name</Label>
+                <Label className="text-sm">Challenge Name</Label>
                 <Input
                   value={formData.name}
                   onChange={e => setFormData({ ...formData, name: e.target.value })}
                   placeholder="e.g., 30 Days of Coding"
+                  className="mt-1"
                 />
               </div>
               <div>
-                <Label>Description (optional)</Label>
+                <Label className="text-sm">Description (optional)</Label>
                 <Textarea
                   value={formData.description}
                   onChange={e => setFormData({ ...formData, description: e.target.value })}
                   placeholder="What's your goal?"
+                  className="mt-1"
                 />
               </div>
               <div>
-                <Label>Duration</Label>
+                <Label className="text-sm">Duration</Label>
                 <Select value={formData.duration} onValueChange={(v: ChallengeDuration) => setFormData({ ...formData, duration: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="3_days">3 Days</SelectItem>
                     <SelectItem value="7_days">7 Days</SelectItem>
@@ -274,8 +274,8 @@ export const ChallengesPage = () => {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="p-3 rounded-lg bg-muted/50 text-sm flex items-center gap-2">
-                <Shield className="h-4 w-4 text-primary" />
+              <div className="p-3 rounded-lg bg-muted/50 text-xs sm:text-sm flex items-center gap-2">
+                <Shield className="h-4 w-4 text-primary flex-shrink-0" />
                 <span>You get 1 rescue to use if you miss a day!</span>
               </div>
               <Button onClick={() => { playClick(); createChallenge.mutate(); }} disabled={!formData.name} className="w-full">
@@ -287,54 +287,54 @@ export const ChallengesPage = () => {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <GlassCard className="flex items-center gap-4">
-          <div className="p-3 rounded-xl bg-primary/10">
-            <Target className="h-6 w-6 text-primary" />
+      <div className="grid grid-cols-3 gap-3 sm:gap-4">
+        <GlassCard className="flex items-center gap-2 sm:gap-4 p-3 sm:p-4">
+          <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-primary/10 flex-shrink-0">
+            <Target className="h-4 w-4 sm:h-6 sm:w-6 text-primary" />
           </div>
-          <div>
-            <p className="text-2xl font-bold">{activeChallenges.length}</p>
-            <p className="text-sm text-muted-foreground">Active</p>
-          </div>
-        </GlassCard>
-
-        <GlassCard className="flex items-center gap-4">
-          <div className="p-3 rounded-xl bg-green-500/10">
-            <Trophy className="h-6 w-6 text-green-500" />
-          </div>
-          <div>
-            <p className="text-2xl font-bold">{completedChallenges.length}</p>
-            <p className="text-sm text-muted-foreground">Completed</p>
+          <div className="min-w-0">
+            <p className="text-lg sm:text-2xl font-bold">{activeChallenges.length}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground">Active</p>
           </div>
         </GlassCard>
 
-        <GlassCard className="flex items-center gap-4">
-          <div className="p-3 rounded-xl bg-orange-500/10">
-            <Flame className="h-6 w-6 text-orange-500" />
+        <GlassCard className="flex items-center gap-2 sm:gap-4 p-3 sm:p-4">
+          <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-green-500/10 flex-shrink-0">
+            <Trophy className="h-4 w-4 sm:h-6 sm:w-6 text-green-500" />
           </div>
-          <div>
-            <p className="text-2xl font-bold">{challenges.length}</p>
-            <p className="text-sm text-muted-foreground">Total</p>
+          <div className="min-w-0">
+            <p className="text-lg sm:text-2xl font-bold">{completedChallenges.length}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground">Won</p>
+          </div>
+        </GlassCard>
+
+        <GlassCard className="flex items-center gap-2 sm:gap-4 p-3 sm:p-4">
+          <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-orange-500/10 flex-shrink-0">
+            <Flame className="h-4 w-4 sm:h-6 sm:w-6 text-orange-500" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-lg sm:text-2xl font-bold">{challenges.length}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground">Total</p>
           </div>
         </GlassCard>
       </div>
 
       {/* Tabs */}
       <Tabs defaultValue="active" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="active">Active ({activeChallenges.length})</TabsTrigger>
-          <TabsTrigger value="completed">Completed ({completedChallenges.length})</TabsTrigger>
-          <TabsTrigger value="records">Records</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-3 h-auto">
+          <TabsTrigger value="active" className="text-xs sm:text-sm py-2">Active ({activeChallenges.length})</TabsTrigger>
+          <TabsTrigger value="completed" className="text-xs sm:text-sm py-2">Done ({completedChallenges.length})</TabsTrigger>
+          <TabsTrigger value="records" className="text-xs sm:text-sm py-2">Records</TabsTrigger>
         </TabsList>
 
         <TabsContent value="active" className="mt-4">
           {activeChallenges.length === 0 ? (
-            <GlassCard className="text-center py-12">
-              <Target className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-              <p className="text-muted-foreground">No active challenges. Start one!</p>
+            <GlassCard className="text-center py-8 sm:py-12">
+              <Target className="h-10 w-10 sm:h-12 sm:w-12 mx-auto text-muted-foreground mb-4" />
+              <p className="text-muted-foreground text-sm">No active challenges. Start one!</p>
             </GlassCard>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               <AnimatePresence>
                 {activeChallenges.map(challenge => {
                   const progress = getProgress(challenge);
@@ -352,34 +352,34 @@ export const ChallengesPage = () => {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, x: -100 }}
                     >
-                      <GlassCard>
-                        <div className="flex items-start justify-between mb-4">
-                          <div>
-                            <h3 className="text-lg font-semibold">{challenge.name}</h3>
+                      <GlassCard className="p-3 sm:p-4">
+                        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-4 mb-3 sm:mb-4">
+                          <div className="min-w-0">
+                            <h3 className="text-base sm:text-lg font-semibold truncate">{challenge.name}</h3>
                             {challenge.description && (
-                              <p className="text-sm text-muted-foreground mt-1">{challenge.description}</p>
+                              <p className="text-xs sm:text-sm text-muted-foreground mt-1 line-clamp-2">{challenge.description}</p>
                             )}
                           </div>
-                          <div className="flex items-center gap-2">
-                            <span className="px-3 py-1 rounded-full text-sm bg-primary/10 text-primary flex items-center gap-1">
+                          <div className="flex items-center gap-2 flex-shrink-0">
+                            <span className="px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm bg-primary/10 text-primary flex items-center gap-1">
                               <Shield className="h-3 w-3" />
-                              {rescuesAllowed - rescuesUsed} rescue
+                              {rescuesAllowed - rescuesUsed}
                             </span>
                           </div>
                         </div>
                         
-                        <div className="mb-4">
-                          <div className="flex justify-between text-sm mb-1">
+                        <div className="mb-3 sm:mb-4">
+                          <div className="flex justify-between text-xs sm:text-sm mb-1">
                             <span>{marks.length + rescuesUsed} / {totalDays} days</span>
                             <span>{Math.round(progress)}%</span>
                           </div>
-                          <Progress value={progress} />
+                          <Progress value={progress} className="h-1.5 sm:h-2" />
                         </div>
 
                         {/* Daily Marks Calendar */}
-                        <div className="mb-4">
-                          <Label className="mb-2 block">Daily Progress</Label>
-                          <div className="flex flex-wrap gap-2">
+                        <div className="mb-3 sm:mb-4">
+                          <Label className="mb-2 block text-xs sm:text-sm">Daily Progress</Label>
+                          <div className="flex flex-wrap gap-1.5 sm:gap-2">
                             {getChallengeDays(challenge).map((day, idx) => {
                               const isMarked = isDateMarked(challenge.id, day);
                               const isToday = isSameDay(day, new Date());
@@ -398,7 +398,7 @@ export const ChallengesPage = () => {
                                     }
                                   }}
                                   disabled={isFuture}
-                                  className={`w-10 h-10 rounded-lg flex flex-col items-center justify-center text-xs font-medium transition-all ${
+                                  className={`w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex flex-col items-center justify-center text-[10px] sm:text-xs font-medium transition-all ${
                                     isMarked 
                                       ? 'bg-green-500 text-white' 
                                       : isPast && !isMarked
@@ -409,7 +409,7 @@ export const ChallengesPage = () => {
                                   } ${!isFuture ? 'hover:scale-110 cursor-pointer' : 'opacity-50'}`}
                                 >
                                   <span>{format(day, 'd')}</span>
-                                  <span className="text-[10px]">{format(day, 'EEE')}</span>
+                                  <span className="text-[8px] sm:text-[10px]">{format(day, 'EEE').charAt(0)}</span>
                                 </button>
                               );
                             })}
@@ -420,30 +420,33 @@ export const ChallengesPage = () => {
                         <div className="flex gap-2 flex-wrap">
                           {isComplete && (
                             <Button
-                              className="flex-1 gap-2 bg-green-500 hover:bg-green-600"
+                              size="sm"
+                              className="gap-1 text-xs sm:text-sm"
                               onClick={() => updateChallengeStatus.mutate({ id: challenge.id, status: 'completed' })}
                             >
-                              <Trophy className="h-4 w-4" /> Complete Challenge!
+                              <Trophy className="h-3 w-3 sm:h-4 sm:w-4" /> Complete
                             </Button>
                           )}
-                          
-                          {canUseRescue(challenge) && !isComplete && (
+                          {canUseRescue(challenge) && (
                             <Button
+                              size="sm"
                               variant="outline"
-                              className="flex-1 gap-2"
+                              className="gap-1 text-xs sm:text-sm"
                               onClick={() => useRescue.mutate(challenge.id)}
                             >
-                              <Shield className="h-4 w-4" /> Use Rescue ({missedDays} missed)
+                              <Shield className="h-3 w-3 sm:h-4 sm:w-4" /> Rescue
                             </Button>
                           )}
-                          
-                          <Button
-                            variant="outline"
-                            className="gap-2 text-destructive"
-                            onClick={() => updateChallengeStatus.mutate({ id: challenge.id, status: 'failed' })}
-                          >
-                            <XCircle className="h-4 w-4" /> Give Up
-                          </Button>
+                          {missedDays > rescuesAllowed && (
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              className="gap-1 text-xs sm:text-sm"
+                              onClick={() => updateChallengeStatus.mutate({ id: challenge.id, status: 'failed' })}
+                            >
+                              <XCircle className="h-3 w-3 sm:h-4 sm:w-4" /> Give Up
+                            </Button>
+                          )}
                         </div>
                       </GlassCard>
                     </motion.div>
@@ -456,27 +459,22 @@ export const ChallengesPage = () => {
 
         <TabsContent value="completed" className="mt-4">
           {completedChallenges.length === 0 ? (
-            <GlassCard className="text-center py-12">
-              <Trophy className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-              <p className="text-muted-foreground">Complete a challenge to see it here!</p>
+            <GlassCard className="text-center py-8 sm:py-12">
+              <Trophy className="h-10 w-10 sm:h-12 sm:w-12 mx-auto text-muted-foreground mb-4" />
+              <p className="text-muted-foreground text-sm">No completed challenges yet. Keep going!</p>
             </GlassCard>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-2 sm:space-y-3">
               {completedChallenges.map(challenge => (
-                <GlassCard key={challenge.id}>
-                  <div className="flex items-center gap-4">
-                    <div className="p-3 rounded-full bg-green-500/10">
-                      <Trophy className="h-6 w-6 text-green-500" />
-                    </div>
-                    <div className="flex-1">
-                      <h3 className="font-semibold">{challenge.name}</h3>
-                      <p className="text-sm text-muted-foreground">
-                        Completed • {challenge.duration.replace('_', ' ')}
-                        {(challenge.rescues_used || 0) > 0 && ` • Used ${challenge.rescues_used} rescue`}
-                      </p>
-                    </div>
-                    <CheckCircle className="h-6 w-6 text-green-500" />
+                <GlassCard key={challenge.id} className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4">
+                  <CheckCircle className="h-5 w-5 sm:h-6 sm:w-6 text-green-500 flex-shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <h4 className="font-semibold text-sm sm:text-base truncate">{challenge.name}</h4>
+                    <p className="text-xs sm:text-sm text-muted-foreground">
+                      {challenge.duration.replace('_', ' ')} • Completed
+                    </p>
                   </div>
+                  <Trophy className="h-5 w-5 sm:h-6 sm:w-6 text-yellow-500 flex-shrink-0" />
                 </GlassCard>
               ))}
             </div>
@@ -484,23 +482,23 @@ export const ChallengesPage = () => {
         </TabsContent>
 
         <TabsContent value="records" className="mt-4">
-          <GlassCard>
-            <h3 className="font-semibold mb-4">Challenge Statistics</h3>
-            <div className="space-y-4">
-              <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                <span>Total Challenges</span>
+          <GlassCard className="p-4">
+            <h3 className="font-semibold mb-4 text-sm sm:text-base">Your Records</h3>
+            <div className="space-y-3 sm:space-y-4">
+              <div className="flex justify-between items-center text-sm">
+                <span className="text-muted-foreground">Total Challenges</span>
                 <span className="font-bold">{challenges.length}</span>
               </div>
-              <div className="flex justify-between items-center p-3 rounded-lg bg-green-500/10">
-                <span>Completed</span>
+              <div className="flex justify-between items-center text-sm">
+                <span className="text-muted-foreground">Completed</span>
                 <span className="font-bold text-green-500">{completedChallenges.length}</span>
               </div>
-              <div className="flex justify-between items-center p-3 rounded-lg bg-red-500/10">
-                <span>Failed</span>
+              <div className="flex justify-between items-center text-sm">
+                <span className="text-muted-foreground">Failed</span>
                 <span className="font-bold text-red-500">{failedChallenges.length}</span>
               </div>
-              <div className="flex justify-between items-center p-3 rounded-lg bg-primary/10">
-                <span>Success Rate</span>
+              <div className="flex justify-between items-center text-sm">
+                <span className="text-muted-foreground">Success Rate</span>
                 <span className="font-bold text-primary">
                   {challenges.length > 0 
                     ? Math.round((completedChallenges.length / (completedChallenges.length + failedChallenges.length || 1)) * 100)

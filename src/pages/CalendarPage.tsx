@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, subDays, addMonths, subMonths } from 'date-fns';
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, addMonths, subMonths } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { GlassCard } from '@/components/ui/GlassCard';
@@ -96,34 +96,36 @@ export const CalendarPage = () => {
     return { completions: dayCompletions, mood: dayMood, tasks: dayTasks };
   };
 
-  const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const weekDays = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  const weekDaysFull = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const startDayOfWeek = monthStart.getDay();
   const selectedDetails = getSelectedDayDetails();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Calendar</h1>
-        <p className="text-muted-foreground">Track your daily progress</p>
+        <h1 className="text-2xl sm:text-3xl font-bold">Calendar</h1>
+        <p className="text-sm sm:text-base text-muted-foreground">Track your daily progress</p>
       </div>
 
       {/* Calendar */}
-      <GlassCard>
-        <div className="flex items-center justify-between mb-6">
-          <Button variant="ghost" size="icon" onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}>
-            <ChevronLeft className="h-5 w-5" />
+      <GlassCard className="p-3 sm:p-4">
+        <div className="flex items-center justify-between mb-4 sm:mb-6">
+          <Button variant="ghost" size="icon" onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="h-8 w-8 sm:h-10 sm:w-10">
+            <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
           </Button>
-          <h2 className="text-xl font-semibold">{format(currentMonth, 'MMMM yyyy')}</h2>
-          <Button variant="ghost" size="icon" onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}>
-            <ChevronRight className="h-5 w-5" />
+          <h2 className="text-base sm:text-xl font-semibold">{format(currentMonth, 'MMMM yyyy')}</h2>
+          <Button variant="ghost" size="icon" onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} className="h-8 w-8 sm:h-10 sm:w-10">
+            <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />
           </Button>
         </div>
 
         {/* Week days header */}
         <div className="grid grid-cols-7 gap-1 mb-2">
-          {weekDays.map(day => (
-            <div key={day} className="text-center text-sm font-medium text-muted-foreground py-2">
-              {day}
+          {weekDays.map((day, i) => (
+            <div key={day + i} className="text-center text-xs font-medium text-muted-foreground py-1 sm:py-2">
+              <span className="sm:hidden">{day}</span>
+              <span className="hidden sm:inline">{weekDaysFull[i]}</span>
             </div>
           ))}
         </div>
@@ -137,7 +139,7 @@ export const CalendarPage = () => {
           
           {/* Days */}
           {days.map(day => {
-            const { status, mood, completedCount, totalTasks } = getDayStatus(day);
+            const { status, mood } = getDayStatus(day);
             const isSelected = selectedDate && isSameDay(day, selectedDate);
             
             return (
@@ -146,7 +148,7 @@ export const CalendarPage = () => {
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setSelectedDate(day)}
-                className={`aspect-square rounded-lg flex flex-col items-center justify-center gap-1 transition-all ${
+                className={`aspect-square rounded-lg flex flex-col items-center justify-center gap-0.5 transition-all p-0.5 sm:p-1 ${
                   isToday(day) ? 'ring-2 ring-primary' : ''
                 } ${isSelected ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'} ${
                   status === 'complete' ? 'bg-green-500/20' : 
@@ -154,15 +156,15 @@ export const CalendarPage = () => {
                   status === 'missed' ? 'bg-red-500/20' : ''
                 }`}
               >
-                <span className="text-sm font-medium">{format(day, 'd')}</span>
+                <span className="text-xs sm:text-sm font-medium">{format(day, 'd')}</span>
                 {mood && (
-                  <span className="text-xs">{moodEmojis[mood.mood as MoodType]?.emoji}</span>
+                  <span className="text-[10px] sm:text-xs">{moodEmojis[mood.mood as MoodType]?.emoji}</span>
                 )}
-                {totalTasks > 0 && (
+                {tasks.length > 0 && (
                   <div className="flex gap-0.5">
-                    {status === 'complete' && <CheckCircle className="h-3 w-3 text-green-500" />}
-                    {status === 'partial' && <Minus className="h-3 w-3 text-yellow-500" />}
-                    {status === 'missed' && <XCircle className="h-3 w-3 text-red-500" />}
+                    {status === 'complete' && <CheckCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-green-500" />}
+                    {status === 'partial' && <Minus className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-yellow-500" />}
+                    {status === 'missed' && <XCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-red-500" />}
                   </div>
                 )}
               </motion.button>
@@ -171,17 +173,17 @@ export const CalendarPage = () => {
         </div>
 
         {/* Legend */}
-        <div className="flex gap-6 mt-6 justify-center text-sm">
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded bg-green-500/20" />
-            <span>All Complete</span>
+        <div className="flex flex-wrap gap-3 sm:gap-6 mt-4 sm:mt-6 justify-center text-xs sm:text-sm">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="w-3 h-3 sm:w-4 sm:h-4 rounded bg-green-500/20" />
+            <span>Complete</span>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded bg-yellow-500/20" />
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="w-3 h-3 sm:w-4 sm:h-4 rounded bg-yellow-500/20" />
             <span>Partial</span>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded bg-red-500/20" />
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="w-3 h-3 sm:w-4 sm:h-4 rounded bg-red-500/20" />
             <span>Missed</span>
           </div>
         </div>
@@ -189,40 +191,40 @@ export const CalendarPage = () => {
 
       {/* Day Details Modal */}
       <Dialog open={!!selectedDate} onOpenChange={() => setSelectedDate(null)}>
-        <DialogContent className="glass-card border-white/20">
+        <DialogContent className="glass-card border-white/20 max-w-lg mx-4 sm:mx-auto max-h-[80vh] overflow-y-auto">
           {selectedDate && (
             <>
               <DialogHeader>
-                <DialogTitle>{format(selectedDate, 'EEEE, MMMM d, yyyy')}</DialogTitle>
+                <DialogTitle className="text-sm sm:text-base">{format(selectedDate, 'EEEE, MMMM d, yyyy')}</DialogTitle>
               </DialogHeader>
               <div className="space-y-4 mt-4">
                 {selectedDetails.mood && (
                   <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50">
-                    <span className="text-3xl">{moodEmojis[selectedDetails.mood.mood as MoodType]?.emoji}</span>
+                    <span className="text-2xl sm:text-3xl">{moodEmojis[selectedDetails.mood.mood as MoodType]?.emoji}</span>
                     <div>
-                      <p className="font-medium">Mood</p>
-                      <p className="text-sm text-muted-foreground capitalize">{selectedDetails.mood.mood}</p>
+                      <p className="font-medium text-sm sm:text-base">Mood</p>
+                      <p className="text-xs sm:text-sm text-muted-foreground capitalize">{selectedDetails.mood.mood}</p>
                     </div>
                   </div>
                 )}
 
                 <div>
-                  <h4 className="font-medium mb-2">Tasks ({selectedDetails.tasks.filter(t => t.completed).length}/{selectedDetails.tasks.length})</h4>
+                  <h4 className="font-medium mb-2 text-sm sm:text-base">Tasks ({selectedDetails.tasks.filter(t => t.completed).length}/{selectedDetails.tasks.length})</h4>
                   {selectedDetails.tasks.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">No tasks for this day</p>
+                    <p className="text-xs sm:text-sm text-muted-foreground">No tasks for this day</p>
                   ) : (
                     <div className="space-y-2">
                       {selectedDetails.tasks.map(task => (
                         <div key={task.id} className="flex items-center gap-3 p-2 rounded-lg bg-muted/30">
                           {task.completed ? (
-                            <CheckCircle className="h-5 w-5 text-green-500" />
+                            <CheckCircle className="h-4 w-4 sm:h-5 sm:w-5 text-green-500 flex-shrink-0" />
                           ) : (
-                            <XCircle className="h-5 w-5 text-muted-foreground" />
+                            <XCircle className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground flex-shrink-0" />
                           )}
-                          <div className="flex-1">
-                            <p className={task.completed ? '' : 'text-muted-foreground'}>{task.name}</p>
+                          <div className="flex-1 min-w-0">
+                            <p className={`text-sm ${task.completed ? '' : 'text-muted-foreground'} truncate`}>{task.name}</p>
                             {task.completion && (
-                              <p className="text-xs text-muted-foreground">{task.completion.remarks}</p>
+                              <p className="text-xs text-muted-foreground truncate">{task.completion.remarks}</p>
                             )}
                           </div>
                         </div>
