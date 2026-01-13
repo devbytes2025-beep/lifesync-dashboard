@@ -1,5 +1,4 @@
 import { useState, useRef } from 'react';
-import { motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTheme } from 'next-themes';
 import { supabase } from '@/integrations/supabase/client';
@@ -15,7 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { MiniCelebration } from '@/components/ui/Celebration';
 import { toast } from 'sonner';
-import { Moon, Sun, Volume2, VolumeX, Bell, BellOff, Download, Upload, Trash2, AlertTriangle, FileUp } from 'lucide-react';
+import { Moon, Sun, Volume2, VolumeX, Bell, BellOff, Download, Upload, Trash2, AlertTriangle, FileUp, LogOut } from 'lucide-react';
 
 interface ExportData {
   exported_at: string;
@@ -136,14 +135,12 @@ export const SettingsPage = () => {
       try {
         const data = JSON.parse(event.target?.result as string) as ExportData;
         
-        // Validate the data structure
         if (!data.user_id || !data.data) {
           playError();
           toast.error('Invalid export file format');
           return;
         }
 
-        // Check if the user ID matches
         if (data.user_id !== user!.id) {
           playError();
           toast.error('This export file belongs to a different user. You can only import your own data.');
@@ -167,10 +164,8 @@ export const SettingsPage = () => {
 
     playClick();
     try {
-      // Import data in order (to handle dependencies)
       const { data: dataToImport } = importData;
 
-      // Import tasks (without id and user_id to let DB generate them)
       if (dataToImport.tasks?.length > 0) {
         const tasksToInsert = dataToImport.tasks.map(({ id, user_id, ...rest }) => ({
           ...rest,
@@ -179,7 +174,6 @@ export const SettingsPage = () => {
         await supabase.from('tasks').insert(tasksToInsert);
       }
 
-      // Import todos
       if (dataToImport.todos?.length > 0) {
         const todosToInsert = dataToImport.todos.map(({ id, user_id, ...rest }) => ({
           ...rest,
@@ -188,7 +182,6 @@ export const SettingsPage = () => {
         await supabase.from('todos').insert(todosToInsert);
       }
 
-      // Import expenses
       if (dataToImport.expenses?.length > 0) {
         const expensesToInsert = dataToImport.expenses.map(({ id, user_id, ...rest }) => ({
           ...rest,
@@ -197,7 +190,6 @@ export const SettingsPage = () => {
         await supabase.from('expenses').insert(expensesToInsert);
       }
 
-      // Import diary entries
       if (dataToImport.diary_entries?.length > 0) {
         const diaryToInsert = dataToImport.diary_entries.map(({ id, user_id, ...rest }) => ({
           ...rest,
@@ -206,7 +198,6 @@ export const SettingsPage = () => {
         await supabase.from('diary_entries').insert(diaryToInsert);
       }
 
-      // Import challenges
       if (dataToImport.challenges?.length > 0) {
         const challengesToInsert = dataToImport.challenges.map(({ id, user_id, ...rest }) => ({
           ...rest,
@@ -215,7 +206,6 @@ export const SettingsPage = () => {
         await supabase.from('challenges').insert(challengesToInsert);
       }
 
-      // Import moods
       if (dataToImport.moods?.length > 0) {
         const moodsToInsert = dataToImport.moods.map(({ id, user_id, ...rest }) => ({
           ...rest,
@@ -284,23 +274,23 @@ export const SettingsPage = () => {
   };
 
   return (
-    <div className="space-y-6 max-w-2xl mx-auto">
+    <div className="space-y-4 sm:space-y-6 max-w-2xl mx-auto">
       <MiniCelebration show={showCelebration} onComplete={() => setShowCelebration(false)} />
       
       <div>
-        <h1 className="text-3xl font-bold">Settings</h1>
-        <p className="text-muted-foreground">Customize your experience</p>
+        <h1 className="text-2xl sm:text-3xl font-bold">Settings</h1>
+        <p className="text-sm sm:text-base text-muted-foreground">Customize your experience</p>
       </div>
 
       {/* Appearance */}
-      <GlassCard>
-        <h3 className="font-semibold mb-4">Appearance</h3>
-        <div className="flex items-center justify-between py-3">
-          <div className="flex items-center gap-3">
-            {theme === 'dark' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+      <GlassCard className="p-3 sm:p-4">
+        <h3 className="font-semibold mb-3 sm:mb-4 text-sm sm:text-base">Appearance</h3>
+        <div className="flex items-center justify-between py-2 sm:py-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            {theme === 'dark' ? <Moon className="h-4 w-4 sm:h-5 sm:w-5" /> : <Sun className="h-4 w-4 sm:h-5 sm:w-5" />}
             <div>
-              <p className="font-medium">Dark Mode</p>
-              <p className="text-sm text-muted-foreground">Toggle dark/light theme</p>
+              <p className="font-medium text-sm sm:text-base">Dark Mode</p>
+              <p className="text-xs sm:text-sm text-muted-foreground">Toggle dark/light theme</p>
             </div>
           </div>
           <Switch
@@ -311,15 +301,15 @@ export const SettingsPage = () => {
       </GlassCard>
 
       {/* Sound & Notifications */}
-      <GlassCard>
-        <h3 className="font-semibold mb-4">Sound & Notifications</h3>
-        <div className="space-y-4">
-          <div className="flex items-center justify-between py-3">
-            <div className="flex items-center gap-3">
-              {soundEnabled ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
+      <GlassCard className="p-3 sm:p-4">
+        <h3 className="font-semibold mb-3 sm:mb-4 text-sm sm:text-base">Sound & Notifications</h3>
+        <div className="space-y-3 sm:space-y-4">
+          <div className="flex items-center justify-between py-2 sm:py-3">
+            <div className="flex items-center gap-2 sm:gap-3">
+              {soundEnabled ? <Volume2 className="h-4 w-4 sm:h-5 sm:w-5" /> : <VolumeX className="h-4 w-4 sm:h-5 sm:w-5" />}
               <div>
-                <p className="font-medium">Sound Effects</p>
-                <p className="text-sm text-muted-foreground">Play sounds on actions</p>
+                <p className="font-medium text-sm sm:text-base">Sound Effects</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">Play sounds on actions</p>
               </div>
             </div>
             <Switch
@@ -328,12 +318,12 @@ export const SettingsPage = () => {
             />
           </div>
 
-          <div className="flex items-center justify-between py-3">
-            <div className="flex items-center gap-3">
-              {profile?.notifications_enabled ? <Bell className="h-5 w-5" /> : <BellOff className="h-5 w-5" />}
+          <div className="flex items-center justify-between py-2 sm:py-3">
+            <div className="flex items-center gap-2 sm:gap-3">
+              {profile?.notifications_enabled ? <Bell className="h-4 w-4 sm:h-5 sm:w-5" /> : <BellOff className="h-4 w-4 sm:h-5 sm:w-5" />}
               <div>
-                <p className="font-medium">Notifications</p>
-                <p className="text-sm text-muted-foreground">Receive push notifications</p>
+                <p className="font-medium text-sm sm:text-base">Notifications</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">Receive push notifications</p>
               </div>
             </div>
             <Switch
@@ -345,15 +335,15 @@ export const SettingsPage = () => {
       </GlassCard>
 
       {/* Data Management */}
-      <GlassCard>
-        <h3 className="font-semibold mb-4">Data Management</h3>
-        <div className="space-y-4">
+      <GlassCard className="p-3 sm:p-4">
+        <h3 className="font-semibold mb-3 sm:mb-4 text-sm sm:text-base">Data Management</h3>
+        <div className="space-y-3 sm:space-y-4">
           <Button
             variant="outline"
-            className="w-full justify-start gap-3"
+            className="w-full justify-start gap-2 sm:gap-3 text-sm"
             onClick={exportData}
           >
-            <Download className="h-5 w-5" />
+            <Download className="h-4 w-4 sm:h-5 sm:w-5" />
             Export All Data (JSON)
           </Button>
 
@@ -368,10 +358,10 @@ export const SettingsPage = () => {
             />
             <Button
               variant="outline"
-              className="w-full justify-start gap-3"
+              className="w-full justify-start gap-2 sm:gap-3 text-sm"
               onClick={() => fileInputRef.current?.click()}
             >
-              <Upload className="h-5 w-5" />
+              <Upload className="h-4 w-4 sm:h-5 sm:w-5" />
               Import Data (JSON)
             </Button>
             <p className="text-xs text-muted-foreground mt-1 ml-1">
@@ -380,19 +370,19 @@ export const SettingsPage = () => {
           </div>
 
           <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
-            <DialogContent className="glass-card border-white/20">
+            <DialogContent className="glass-card border-white/20 max-w-lg mx-4 sm:mx-auto">
               <DialogHeader>
-                <DialogTitle className="flex items-center gap-2 text-primary">
-                  <FileUp className="h-5 w-5" />
+                <DialogTitle className="flex items-center gap-2 text-primary text-sm sm:text-base">
+                  <FileUp className="h-4 w-4 sm:h-5 sm:w-5" />
                   Import Data
                 </DialogTitle>
               </DialogHeader>
               <div className="space-y-4 mt-4">
-                <p className="text-muted-foreground">
-                  You're about to import data from: <span className="font-medium">{importFile?.name}</span>
+                <p className="text-muted-foreground text-sm">
+                  You're about to import data from: <span className="font-medium break-all">{importFile?.name}</span>
                 </p>
                 {importData && (
-                  <div className="p-3 rounded-lg bg-muted/50 space-y-1 text-sm">
+                  <div className="p-3 rounded-lg bg-muted/50 space-y-1 text-xs sm:text-sm">
                     <p>📋 Tasks: {importData.data.tasks?.length || 0}</p>
                     <p>✅ Todos: {importData.data.todos?.length || 0}</p>
                     <p>💰 Expenses: {importData.data.expenses?.length || 0}</p>
@@ -401,8 +391,8 @@ export const SettingsPage = () => {
                     <p>😊 Moods: {importData.data.moods?.length || 0}</p>
                   </div>
                 )}
-                <p className="text-sm text-warning flex items-center gap-2">
-                  <AlertTriangle className="h-4 w-4" />
+                <p className="text-xs sm:text-sm text-warning flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 flex-shrink-0" />
                   This will add new records. Existing data will not be deleted.
                 </p>
                 <div className="flex gap-2">
@@ -411,12 +401,12 @@ export const SettingsPage = () => {
                     setImportFile(null);
                     setImportData(null);
                     if (fileInputRef.current) fileInputRef.current.value = '';
-                  }} className="flex-1">
+                  }} className="flex-1 text-sm">
                     Cancel
                   </Button>
                   <Button
                     onClick={importUserData}
-                    className="flex-1 gap-2"
+                    className="flex-1 gap-2 text-sm"
                   >
                     <Upload className="h-4 w-4" /> Import Data
                   </Button>
@@ -429,49 +419,51 @@ export const SettingsPage = () => {
             <DialogTrigger asChild>
               <Button
                 variant="outline"
-                className="w-full justify-start gap-3 text-destructive border-destructive/50 hover:bg-destructive/10"
+                className="w-full justify-start gap-2 sm:gap-3 text-destructive border-destructive/50 hover:bg-destructive/10 text-sm"
               >
-                <Trash2 className="h-5 w-5" />
+                <Trash2 className="h-4 w-4 sm:h-5 sm:w-5" />
                 Reset All Data
               </Button>
             </DialogTrigger>
-            <DialogContent className="glass-card border-white/20">
+            <DialogContent className="glass-card border-white/20 max-w-lg mx-4 sm:mx-auto">
               <DialogHeader>
-                <DialogTitle className="flex items-center gap-2 text-destructive">
-                  <AlertTriangle className="h-5 w-5" />
+                <DialogTitle className="flex items-center gap-2 text-destructive text-sm sm:text-base">
+                  <AlertTriangle className="h-4 w-4 sm:h-5 sm:w-5" />
                   Reset All Data
                 </DialogTitle>
               </DialogHeader>
               <div className="space-y-4 mt-4">
-                <p className="text-muted-foreground">
+                <p className="text-muted-foreground text-sm">
                   This action will permanently delete all your tasks, todos, expenses, diary entries, challenges, and moods. This cannot be undone.
                 </p>
                 <div>
-                  <Label>Enter your secret key to confirm</Label>
+                  <Label className="text-xs sm:text-sm">Enter your secret key to confirm</Label>
                   <Input
                     type="password"
                     value={resetKey}
                     onChange={e => setResetKey(e.target.value)}
                     placeholder="Your secret key"
+                    className="mt-1"
                   />
                 </div>
                 <div>
-                  <Label>Why are you resetting?</Label>
+                  <Label className="text-xs sm:text-sm">Why are you resetting?</Label>
                   <Textarea
                     value={resetReason}
                     onChange={e => setResetReason(e.target.value)}
                     placeholder="Please provide a reason..."
+                    className="mt-1"
                   />
                 </div>
                 <div className="flex gap-2">
-                  <Button variant="outline" onClick={() => setIsResetOpen(false)} className="flex-1">
+                  <Button variant="outline" onClick={() => setIsResetOpen(false)} className="flex-1 text-sm">
                     Cancel
                   </Button>
                   <Button
                     variant="destructive"
                     onClick={resetAllData}
                     disabled={!resetKey || !resetReason}
-                    className="flex-1"
+                    className="flex-1 text-sm"
                   >
                     Reset Everything
                   </Button>
@@ -482,14 +474,15 @@ export const SettingsPage = () => {
         </div>
       </GlassCard>
 
-      {/* Danger Zone */}
-      <GlassCard className="border-destructive/30">
-        <h3 className="font-semibold mb-4 text-destructive">Danger Zone</h3>
+      {/* Account */}
+      <GlassCard className="p-3 sm:p-4">
+        <h3 className="font-semibold mb-3 sm:mb-4 text-sm sm:text-base">Account</h3>
         <Button
-          variant="destructive"
-          className="w-full"
-          onClick={signOut}
+          variant="outline"
+          className="w-full justify-start gap-2 sm:gap-3 text-destructive border-destructive/50 hover:bg-destructive/10 text-sm"
+          onClick={() => signOut()}
         >
+          <LogOut className="h-4 w-4 sm:h-5 sm:w-5" />
           Sign Out
         </Button>
       </GlassCard>

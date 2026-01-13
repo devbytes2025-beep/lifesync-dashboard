@@ -88,27 +88,27 @@ export const TodosPage = () => {
   const completedCount = todos.filter(t => t.is_completed).length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Todos</h1>
-        <p className="text-muted-foreground">Manage your daily tasks</p>
+        <h1 className="text-2xl sm:text-3xl font-bold">Todos</h1>
+        <p className="text-sm sm:text-base text-muted-foreground">Manage your daily tasks</p>
       </div>
 
       {/* Stats */}
-      <div className="flex gap-4">
-        <GlassCard className="flex-1 py-4">
-          <p className="text-2xl font-bold text-primary">{pendingCount}</p>
-          <p className="text-sm text-muted-foreground">Pending</p>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <GlassCard className="p-3 sm:p-4">
+          <p className="text-xl sm:text-2xl font-bold text-primary">{pendingCount}</p>
+          <p className="text-xs sm:text-sm text-muted-foreground">Pending</p>
         </GlassCard>
-        <GlassCard className="flex-1 py-4">
-          <p className="text-2xl font-bold text-green-500">{completedCount}</p>
-          <p className="text-sm text-muted-foreground">Completed</p>
+        <GlassCard className="p-3 sm:p-4">
+          <p className="text-xl sm:text-2xl font-bold text-green-500">{completedCount}</p>
+          <p className="text-xs sm:text-sm text-muted-foreground">Completed</p>
         </GlassCard>
       </div>
 
       {/* Add Todo */}
-      <GlassCard>
-        <div className="flex gap-3">
+      <GlassCard className="p-3 sm:p-4">
+        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
           <Input
             value={newTodo}
             onChange={e => setNewTodo(e.target.value)}
@@ -116,20 +116,22 @@ export const TodosPage = () => {
             className="flex-1"
             onKeyDown={e => e.key === 'Enter' && newTodo && addTodo.mutate()}
           />
-          <Input
-            type="date"
-            value={dueDate}
-            onChange={e => setDueDate(e.target.value)}
-            className="w-40"
-          />
-          <Button onClick={() => addTodo.mutate()} disabled={!newTodo}>
-            <Plus className="h-4 w-4" />
-          </Button>
+          <div className="flex gap-2">
+            <Input
+              type="date"
+              value={dueDate}
+              onChange={e => setDueDate(e.target.value)}
+              className="w-full sm:w-36 lg:w-40"
+            />
+            <Button onClick={() => addTodo.mutate()} disabled={!newTodo} className="flex-shrink-0">
+              <Plus className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
       </GlassCard>
 
       {/* Filters */}
-      <div className="flex gap-4 items-center">
+      <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:items-center">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
@@ -139,14 +141,14 @@ export const TodosPage = () => {
             className="pl-10"
           />
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-shrink-0">
           {(['all', 'pending', 'completed'] as const).map(f => (
             <Button
               key={f}
               variant={filter === f ? 'default' : 'outline'}
               size="sm"
               onClick={() => setFilter(f)}
-              className="capitalize"
+              className="capitalize flex-1 sm:flex-none text-xs sm:text-sm"
             >
               {f}
             </Button>
@@ -156,13 +158,13 @@ export const TodosPage = () => {
 
       {/* Todo List */}
       {isLoading ? (
-        <div className="text-center py-12">Loading todos...</div>
+        <div className="text-center py-8 sm:py-12">Loading todos...</div>
       ) : filteredTodos.length === 0 ? (
-        <GlassCard className="text-center py-12">
-          <p className="text-muted-foreground">No todos found. Add one to get started!</p>
+        <GlassCard className="text-center py-8 sm:py-12">
+          <p className="text-muted-foreground text-sm sm:text-base">No todos found. Add one to get started!</p>
         </GlassCard>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2 sm:space-y-3">
           <AnimatePresence>
             {filteredTodos.map(todo => (
               <motion.div
@@ -171,16 +173,17 @@ export const TodosPage = () => {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 20 }}
               >
-                <GlassCard className="flex items-center gap-4 py-4">
+                <GlassCard className="flex items-center gap-3 sm:gap-4 p-3 sm:py-4 sm:px-4">
                   <Checkbox
                     checked={todo.is_completed ?? false}
                     onCheckedChange={(checked) => toggleTodo.mutate({ id: todo.id, isCompleted: checked as boolean })}
+                    className="flex-shrink-0"
                   />
-                  <div className="flex-1">
-                    <p className={todo.is_completed ? 'line-through text-muted-foreground' : ''}>
+                  <div className="flex-1 min-w-0">
+                    <p className={`text-sm sm:text-base ${todo.is_completed ? 'line-through text-muted-foreground' : ''} truncate`}>
                       {todo.text}
                     </p>
-                    <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
+                    <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5 sm:mt-1">
                       <Calendar className="h-3 w-3" />
                       {format(new Date(todo.due_date), 'MMM d, yyyy')}
                     </p>
@@ -188,7 +191,7 @@ export const TodosPage = () => {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="text-destructive"
+                    className="text-destructive h-8 w-8 flex-shrink-0"
                     onClick={() => deleteTodo.mutate(todo.id)}
                   >
                     <Trash2 className="h-4 w-4" />

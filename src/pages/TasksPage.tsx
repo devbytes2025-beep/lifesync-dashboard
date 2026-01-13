@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { format, subDays, isToday, parseISO } from 'date-fns';
+import { format, subDays, parseISO } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useAudio } from '@/hooks/useAudio';
@@ -14,8 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Celebration, MiniCelebration } from '@/components/ui/Celebration';
 import { toast } from 'sonner';
-import { Plus, Flame, CheckCircle, Calendar, Edit, Trash2, X } from 'lucide-react';
-import { Task, TaskCategory, TaskType, categoryColors } from '@/types';
+import { Plus, Flame, CheckCircle, Trash2 } from 'lucide-react';
+import { TaskCategory, TaskType, categoryColors } from '@/types';
 import { Database } from '@/integrations/supabase/types';
 
 type TaskRow = Database['public']['Tables']['tasks']['Row'];
@@ -100,7 +100,6 @@ export const TasksPage = () => {
       });
       if (error) throw error;
 
-      // Update task streak
       const task = tasks.find(t => t.id === taskId);
       if (task) {
         const newStreak = (task.streak_count || 0) + 1;
@@ -150,22 +149,22 @@ export const TasksPage = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <Celebration show={showCelebration} onComplete={() => setShowCelebration(false)} />
       <MiniCelebration show={showMiniCelebration} onComplete={() => setShowMiniCelebration(false)} />
       
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Tasks</h1>
-          <p className="text-muted-foreground">Track your daily habits and goals</p>
+          <h1 className="text-2xl sm:text-3xl font-bold">Tasks</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">Track your daily habits and goals</p>
         </div>
         <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
           <DialogTrigger asChild>
-            <Button className="gap-2" onClick={playClick}>
+            <Button className="gap-2 w-full sm:w-auto" onClick={playClick}>
               <Plus className="h-4 w-4" /> Add Task
             </Button>
           </DialogTrigger>
-          <DialogContent className="glass-card border-white/20">
+          <DialogContent className="glass-card border-white/20 max-w-lg mx-4 sm:mx-auto max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Create New Task</DialogTitle>
             </DialogHeader>
@@ -194,7 +193,7 @@ export const TasksPage = () => {
                   placeholder="What happens if you skip?"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <Label>Type</Label>
                   <Select value={formData.task_type} onValueChange={(v: TaskType) => setFormData({ ...formData, task_type: v })}>
@@ -242,11 +241,11 @@ export const TasksPage = () => {
       {isLoading ? (
         <div className="text-center py-12">Loading tasks...</div>
       ) : tasks.length === 0 ? (
-        <GlassCard className="text-center py-12">
-          <p className="text-muted-foreground">No tasks yet. Create your first task to get started!</p>
+        <GlassCard className="text-center py-8 sm:py-12">
+          <p className="text-muted-foreground text-sm sm:text-base">No tasks yet. Create your first task to get started!</p>
         </GlassCard>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid gap-3 sm:gap-4">
           <AnimatePresence>
             {tasks.map((task) => {
               const completedToday = isCompletedToday(task.id);
@@ -259,29 +258,29 @@ export const TasksPage = () => {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, x: -100 }}
                 >
-                  <GlassCard className="hover:scale-[1.01] transition-transform">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
-                          <span className={`px-2 py-1 text-xs rounded-full text-white ${categoryColors[task.category as TaskCategory]}`}>
+                  <GlassCard className="hover:scale-[1.01] transition-transform p-3 sm:p-4">
+                    <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 mb-2">
+                          <span className={`px-2 py-0.5 sm:py-1 text-xs rounded-full text-white ${categoryColors[task.category as TaskCategory]}`}>
                             {task.category}
                           </span>
                           <span className="text-xs text-muted-foreground capitalize">{task.task_type}</span>
                           {(task.streak_count || 0) > 0 && (
-                            <span className="flex items-center gap-1 text-orange-500 text-sm font-medium">
-                              <Flame className="h-4 w-4" /> {task.streak_count}
+                            <span className="flex items-center gap-1 text-orange-500 text-xs sm:text-sm font-medium">
+                              <Flame className="h-3 w-3 sm:h-4 sm:w-4" /> {task.streak_count}
                             </span>
                           )}
                         </div>
-                        <h3 className="text-lg font-semibold">{task.name}</h3>
-                        <p className="text-sm text-muted-foreground mt-1">{task.reason}</p>
+                        <h3 className="text-base sm:text-lg font-semibold truncate">{task.name}</h3>
+                        <p className="text-xs sm:text-sm text-muted-foreground mt-1 line-clamp-2">{task.reason}</p>
                         
                         {/* 7-day tracker */}
-                        <div className="flex gap-1 mt-4">
+                        <div className="flex gap-1 mt-3 sm:mt-4 overflow-x-auto">
                           {last7Days.map((day, i) => (
                             <div
                               key={i}
-                              className={`w-8 h-8 rounded-md flex items-center justify-center text-xs ${
+                              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-md flex items-center justify-center text-xs flex-shrink-0 ${
                                 day.completed
                                   ? 'bg-primary text-primary-foreground'
                                   : 'bg-muted'
@@ -294,10 +293,10 @@ export const TasksPage = () => {
                         </div>
                       </div>
                       
-                      <div className="flex flex-col gap-2">
+                      <div className="flex sm:flex-col gap-2 flex-shrink-0">
                         {completedToday ? (
-                          <Button variant="outline" disabled className="gap-2 text-green-500">
-                            <CheckCircle className="h-4 w-4" /> Done
+                          <Button variant="outline" disabled className="gap-2 text-green-500 flex-1 sm:flex-none text-xs sm:text-sm">
+                            <CheckCircle className="h-3 w-3 sm:h-4 sm:w-4" /> Done
                           </Button>
                         ) : (
                           <Button
@@ -305,15 +304,15 @@ export const TasksPage = () => {
                               setSelectedTask(task);
                               setIsCompleteOpen(true);
                             }}
-                            className="gap-2"
+                            className="gap-2 flex-1 sm:flex-none text-xs sm:text-sm"
                           >
-                            <CheckCircle className="h-4 w-4" /> Complete
+                            <CheckCircle className="h-3 w-3 sm:h-4 sm:w-4" /> Complete
                           </Button>
                         )}
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="text-destructive"
+                          className="text-destructive h-8 w-8 sm:h-9 sm:w-9"
                           onClick={() => deleteTask.mutate(task.id)}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -330,9 +329,9 @@ export const TasksPage = () => {
 
       {/* Complete Task Modal */}
       <Dialog open={isCompleteOpen} onOpenChange={setIsCompleteOpen}>
-        <DialogContent className="glass-card border-white/20">
+        <DialogContent className="glass-card border-white/20 max-w-lg mx-4 sm:mx-auto">
           <DialogHeader>
-            <DialogTitle>Complete: {selectedTask?.name}</DialogTitle>
+            <DialogTitle className="text-base sm:text-lg">Complete: {selectedTask?.name}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 mt-4">
             <div>

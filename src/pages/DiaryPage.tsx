@@ -88,7 +88,6 @@ export const DiaryPage = () => {
     mutationFn: async () => {
       setIsUploading(true);
       
-      // Create entry first
       const { data: entry, error } = await supabase
         .from('diary_entries')
         .insert({
@@ -102,7 +101,6 @@ export const DiaryPage = () => {
         
       if (error) throw error;
 
-      // Upload images if any
       if (selectedImages.length > 0) {
         for (const file of selectedImages) {
           const imageUrl = await uploadImage(file, entry.id);
@@ -140,7 +138,6 @@ export const DiaryPage = () => {
         
       if (error) throw error;
 
-      // Upload new images if any
       if (editImages.length > 0) {
         for (const file of editImages) {
           const imageUrl = await uploadImage(file, selectedEntry.id);
@@ -229,31 +226,31 @@ export const DiaryPage = () => {
   }, {} as Record<string, DiaryEntryRow[]>);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Diary</h1>
-          <p className="text-muted-foreground">Your personal journal</p>
+          <h1 className="text-2xl sm:text-3xl font-bold">Diary</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">Your personal journal</p>
         </div>
         <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
           <DialogTrigger asChild>
-            <Button className="gap-2">
+            <Button className="gap-2 w-full sm:w-auto">
               <Plus className="h-4 w-4" /> New Entry
             </Button>
           </DialogTrigger>
-          <DialogContent className="glass-card border-white/20 max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogContent className="glass-card border-white/20 max-w-lg mx-4 sm:mx-auto max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>New Diary Entry</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 mt-4">
               <div>
-                <Label>How are you feeling?</Label>
-                <div className="flex gap-2 mt-2 flex-wrap">
+                <Label className="text-sm">How are you feeling?</Label>
+                <div className="flex gap-1.5 sm:gap-2 mt-2 flex-wrap">
                   {diaryEmojis.map(emoji => (
                     <button
                       key={emoji}
                       onClick={() => setFormData({ ...formData, emoji })}
-                      className={`text-2xl p-2 rounded-lg transition-all ${
+                      className={`text-xl sm:text-2xl p-1.5 sm:p-2 rounded-lg transition-all ${
                         formData.emoji === emoji ? 'bg-primary/20 scale-110' : 'hover:bg-muted'
                       }`}
                     >
@@ -263,26 +260,27 @@ export const DiaryPage = () => {
                 </div>
               </div>
               <div>
-                <Label>Subject</Label>
+                <Label className="text-sm">Subject</Label>
                 <Input
                   value={formData.subject}
                   onChange={e => setFormData({ ...formData, subject: e.target.value })}
                   placeholder="What's on your mind?"
+                  className="mt-1"
                 />
               </div>
               <div>
-                <Label>Your thoughts...</Label>
+                <Label className="text-sm">Your thoughts...</Label>
                 <Textarea
                   value={formData.content}
                   onChange={e => setFormData({ ...formData, content: e.target.value })}
                   placeholder="Write freely..."
-                  className="min-h-[200px]"
+                  className="min-h-[150px] sm:min-h-[200px] mt-1"
                 />
               </div>
               
               {/* Image Upload */}
               <div>
-                <Label>Add Images</Label>
+                <Label className="text-sm">Add Images</Label>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -294,7 +292,7 @@ export const DiaryPage = () => {
                 <Button 
                   type="button" 
                   variant="outline" 
-                  className="w-full mt-2 gap-2"
+                  className="w-full mt-2 gap-2 text-sm"
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <Image className="h-4 w-4" /> Choose Images
@@ -306,7 +304,7 @@ export const DiaryPage = () => {
                         <img 
                           src={URL.createObjectURL(file)} 
                           alt="preview" 
-                          className="w-20 h-20 object-cover rounded-lg"
+                          className="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-lg"
                         />
                         <button
                           onClick={() => removeSelectedImage(idx, false)}
@@ -333,26 +331,26 @@ export const DiaryPage = () => {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <GlassCard className="flex items-center gap-4">
-          <div className="p-3 rounded-xl bg-primary/10">
-            <BookOpen className="h-6 w-6 text-primary" />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <GlassCard className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4">
+          <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-primary/10 flex-shrink-0">
+            <BookOpen className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
           </div>
           <div>
-            <p className="text-2xl font-bold">{entries.length}</p>
-            <p className="text-sm text-muted-foreground">Total Entries</p>
+            <p className="text-xl sm:text-2xl font-bold">{entries.length}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground">Total Entries</p>
           </div>
         </GlassCard>
 
-        <GlassCard className="flex items-center gap-4">
-          <div className="p-3 rounded-xl bg-accent/10">
-            <Calendar className="h-6 w-6 text-accent" />
+        <GlassCard className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4">
+          <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-accent/10 flex-shrink-0">
+            <Calendar className="h-5 w-5 sm:h-6 sm:w-6 text-accent" />
           </div>
           <div>
-            <p className="text-2xl font-bold">
+            <p className="text-xl sm:text-2xl font-bold truncate">
               {entries.length > 0 ? format(new Date(entries[0].entry_date), 'MMM d') : '-'}
             </p>
-            <p className="text-sm text-muted-foreground">Last Entry</p>
+            <p className="text-xs sm:text-sm text-muted-foreground">Last Entry</p>
           </div>
         </GlassCard>
       </div>
@@ -370,18 +368,18 @@ export const DiaryPage = () => {
 
       {/* Entries */}
       {isLoading ? (
-        <div className="text-center py-12">Loading entries...</div>
+        <div className="text-center py-8 sm:py-12 text-sm">Loading entries...</div>
       ) : filteredEntries.length === 0 ? (
-        <GlassCard className="text-center py-12">
-          <BookOpen className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-          <p className="text-muted-foreground">No entries yet. Start writing!</p>
+        <GlassCard className="text-center py-8 sm:py-12">
+          <BookOpen className="h-10 w-10 sm:h-12 sm:w-12 mx-auto text-muted-foreground mb-4" />
+          <p className="text-muted-foreground text-sm">No entries yet. Start writing!</p>
         </GlassCard>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           {Object.entries(groupedEntries).map(([month, monthEntries]) => (
             <div key={month}>
-              <h3 className="text-lg font-semibold mb-3 text-muted-foreground">{month}</h3>
-              <div className="space-y-3">
+              <h3 className="text-sm sm:text-lg font-semibold mb-2 sm:mb-3 text-muted-foreground">{month}</h3>
+              <div className="space-y-2 sm:space-y-3">
                 <AnimatePresence>
                   {monthEntries.map(entry => (
                     <motion.div
@@ -391,32 +389,32 @@ export const DiaryPage = () => {
                       exit={{ opacity: 0, x: -100 }}
                     >
                       <GlassCard 
-                        className="cursor-pointer hover:scale-[1.01] transition-transform"
+                        className="cursor-pointer hover:scale-[1.01] transition-transform p-3 sm:p-4"
                         onClick={() => {
                           setSelectedEntry(entry);
                           setIsViewOpen(true);
                         }}
                       >
-                        <div className="flex items-start gap-4">
-                          <span className="text-3xl">{entry.emoji}</span>
+                        <div className="flex items-start gap-3 sm:gap-4">
+                          <span className="text-2xl sm:text-3xl flex-shrink-0">{entry.emoji}</span>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-1">
-                              <h4 className="font-semibold truncate">{entry.subject}</h4>
-                              <span className="text-xs text-muted-foreground">
-                                {format(new Date(entry.entry_date), 'MMM d, yyyy')}
+                              <h4 className="font-semibold text-sm sm:text-base truncate">{entry.subject}</h4>
+                              <span className="text-xs text-muted-foreground flex-shrink-0">
+                                {format(new Date(entry.entry_date), 'MMM d')}
                               </span>
                             </div>
-                            <p className="text-sm text-muted-foreground line-clamp-2">{entry.content}</p>
+                            <p className="text-xs sm:text-sm text-muted-foreground line-clamp-2">{entry.content}</p>
                           </div>
-                          <div className="flex gap-2">
-                            <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); setSelectedEntry(entry); setIsViewOpen(true); }}>
-                              <Eye className="h-4 w-4" />
+                          <div className="flex gap-1 sm:gap-2 flex-shrink-0">
+                            <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8" onClick={(e) => { e.stopPropagation(); setSelectedEntry(entry); setIsViewOpen(true); }}>
+                              <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                             </Button>
-                            <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); openEditDialog(entry); }}>
-                              <Edit className="h-4 w-4" />
+                            <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8" onClick={(e) => { e.stopPropagation(); openEditDialog(entry); }}>
+                              <Edit className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                             </Button>
-                            <Button variant="ghost" size="icon" className="text-destructive" onClick={(e) => { e.stopPropagation(); deleteEntry.mutate(entry.id); }}>
-                              <Trash2 className="h-4 w-4" />
+                            <Button variant="ghost" size="icon" className="text-destructive h-7 w-7 sm:h-8 sm:w-8" onClick={(e) => { e.stopPropagation(); deleteEntry.mutate(entry.id); }}>
+                              <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                             </Button>
                           </div>
                         </div>
@@ -432,46 +430,50 @@ export const DiaryPage = () => {
 
       {/* View Entry Modal */}
       <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
-        <DialogContent className="glass-card border-white/20 max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="glass-card border-white/20 max-w-lg mx-4 sm:mx-auto max-h-[90vh] overflow-y-auto">
           {selectedEntry && (
             <>
               <DialogHeader>
                 <div className="flex items-center gap-3">
-                  <span className="text-4xl">{selectedEntry.emoji}</span>
-                  <div className="flex-1">
-                    <DialogTitle>{selectedEntry.subject}</DialogTitle>
-                    <p className="text-sm text-muted-foreground">
+                  <span className="text-3xl sm:text-4xl">{selectedEntry.emoji}</span>
+                  <div className="flex-1 min-w-0">
+                    <DialogTitle className="text-sm sm:text-base truncate">{selectedEntry.subject}</DialogTitle>
+                    <p className="text-xs sm:text-sm text-muted-foreground">
                       {format(new Date(selectedEntry.entry_date), 'EEEE, MMMM d, yyyy')}
                     </p>
                   </div>
-                  <div className="flex gap-2">
-                    <Button variant="ghost" size="icon" onClick={() => openEditDialog(selectedEntry)}>
+                  <div className="flex gap-2 flex-shrink-0">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEditDialog(selectedEntry)}>
                       <Edit className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" size="icon" className="text-destructive" onClick={() => deleteEntry.mutate(selectedEntry.id)}>
+                    <Button variant="ghost" size="icon" className="text-destructive h-8 w-8" onClick={() => deleteEntry.mutate(selectedEntry.id)}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
                 </div>
               </DialogHeader>
               <div className="mt-4 prose dark:prose-invert max-w-none">
-                <p className="whitespace-pre-wrap">{selectedEntry.content}</p>
+                <p className="whitespace-pre-wrap text-sm sm:text-base">{selectedEntry.content}</p>
               </div>
               
-              {/* Entry Images */}
+              {/* Images */}
               {entryImages.length > 0 && (
-                <div className="mt-4">
-                  <Label className="mb-2 block">Images</Label>
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                    {entryImages.map(img => (
-                      <img
-                        key={img.id}
-                        src={img.image_url}
-                        alt="Diary"
-                        className="w-full h-32 object-cover rounded-lg"
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  {entryImages.map(img => (
+                    <div key={img.id} className="relative group">
+                      <img 
+                        src={img.image_url} 
+                        alt="Diary" 
+                        className="w-full h-32 sm:h-40 object-cover rounded-lg"
                       />
-                    ))}
-                  </div>
+                      <button
+                        onClick={() => deleteImage.mutate(img.id)}
+                        className="absolute top-2 right-2 p-1 bg-destructive/80 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
                 </div>
               )}
             </>
@@ -481,19 +483,19 @@ export const DiaryPage = () => {
 
       {/* Edit Entry Modal */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="glass-card border-white/20 max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="glass-card border-white/20 max-w-lg mx-4 sm:mx-auto max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit Entry</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 mt-4">
             <div>
-              <Label>How are you feeling?</Label>
-              <div className="flex gap-2 mt-2 flex-wrap">
+              <Label className="text-sm">How are you feeling?</Label>
+              <div className="flex gap-1.5 sm:gap-2 mt-2 flex-wrap">
                 {diaryEmojis.map(emoji => (
                   <button
                     key={emoji}
                     onClick={() => setEditFormData({ ...editFormData, emoji })}
-                    className={`text-2xl p-2 rounded-lg transition-all ${
+                    className={`text-xl sm:text-2xl p-1.5 sm:p-2 rounded-lg transition-all ${
                       editFormData.emoji === emoji ? 'bg-primary/20 scale-110' : 'hover:bg-muted'
                     }`}
                   >
@@ -503,50 +505,25 @@ export const DiaryPage = () => {
               </div>
             </div>
             <div>
-              <Label>Subject</Label>
+              <Label className="text-sm">Subject</Label>
               <Input
                 value={editFormData.subject}
                 onChange={e => setEditFormData({ ...editFormData, subject: e.target.value })}
-                placeholder="What's on your mind?"
+                className="mt-1"
               />
             </div>
             <div>
-              <Label>Your thoughts...</Label>
+              <Label className="text-sm">Your thoughts...</Label>
               <Textarea
                 value={editFormData.content}
                 onChange={e => setEditFormData({ ...editFormData, content: e.target.value })}
-                placeholder="Write freely..."
-                className="min-h-[200px]"
+                className="min-h-[150px] sm:min-h-[200px] mt-1"
               />
             </div>
-
-            {/* Existing Images */}
-            {entryImages.length > 0 && (
-              <div>
-                <Label>Existing Images</Label>
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {entryImages.map(img => (
-                    <div key={img.id} className="relative group">
-                      <img 
-                        src={img.image_url} 
-                        alt="Diary" 
-                        className="w-20 h-20 object-cover rounded-lg"
-                      />
-                      <button
-                        onClick={() => deleteImage.mutate(img.id)}
-                        className="absolute -top-2 -right-2 p-1 bg-destructive text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
             
-            {/* Add More Images */}
+            {/* Add more images */}
             <div>
-              <Label>Add More Images</Label>
+              <Label className="text-sm">Add More Images</Label>
               <input
                 ref={editFileInputRef}
                 type="file"
@@ -558,10 +535,10 @@ export const DiaryPage = () => {
               <Button 
                 type="button" 
                 variant="outline" 
-                className="w-full mt-2 gap-2"
+                className="w-full mt-2 gap-2 text-sm"
                 onClick={() => editFileInputRef.current?.click()}
               >
-                <Image className="h-4 w-4" /> Choose Images
+                <Image className="h-4 w-4" /> Add Images
               </Button>
               {editImages.length > 0 && (
                 <div className="flex flex-wrap gap-2 mt-3">
@@ -570,7 +547,7 @@ export const DiaryPage = () => {
                       <img 
                         src={URL.createObjectURL(file)} 
                         alt="preview" 
-                        className="w-20 h-20 object-cover rounded-lg"
+                        className="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-lg"
                       />
                       <button
                         onClick={() => removeSelectedImage(idx, true)}

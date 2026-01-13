@@ -14,6 +14,8 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
+  User,
+  Settings,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -31,6 +33,11 @@ const navItems = [
   { icon: BarChart3, label: 'Analytics', path: '/analytics' },
   { icon: Image, label: 'Proof Wall', path: '/proof-wall' },
   { icon: Monitor, label: 'Sessions', path: '/sessions' },
+];
+
+const bottomNavItems = [
+  { icon: User, label: 'Profile', path: '/profile' },
+  { icon: Settings, label: 'Settings', path: '/settings' },
 ];
 
 export const Sidebar = () => {
@@ -88,6 +95,37 @@ export const Sidebar = () => {
           
           <div className="flex-1 px-3 space-y-1 overflow-y-auto custom-scrollbar">
             {navItems.map((item) => {
+              const isActive = location.pathname === item.path;
+              return (
+                <Link key={item.path} to={item.path} onClick={handleNavClick}>
+                  <motion.div
+                    whileHover={{ x: 4 }}
+                    className={cn(
+                      'flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors',
+                      isActive
+                        ? 'gradient-bg text-white'
+                        : 'hover:bg-muted text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    <item.icon className="h-5 w-5 flex-shrink-0" />
+                    {(sidebarOpen || isMobile) && (
+                      <motion.span
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        className="text-sm font-medium"
+                      >
+                        {item.label}
+                      </motion.span>
+                    )}
+                  </motion.div>
+                </Link>
+              );
+            })}
+          </div>
+
+          {/* Profile & Settings - Always visible on mobile */}
+          <div className="px-3 pt-2 border-t border-border space-y-1">
+            {bottomNavItems.map((item) => {
               const isActive = location.pathname === item.path;
               return (
                 <Link key={item.path} to={item.path} onClick={handleNavClick}>

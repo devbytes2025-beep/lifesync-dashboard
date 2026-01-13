@@ -101,19 +101,19 @@ export const ExpensesPage = () => {
   })).filter(c => c.total > 0).sort((a, b) => b.total - a.total);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Expenses</h1>
-          <p className="text-muted-foreground">Track your spending</p>
+          <h1 className="text-2xl sm:text-3xl font-bold">Expenses</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">Track your spending</p>
         </div>
         <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
           <DialogTrigger asChild>
-            <Button className="gap-2">
+            <Button className="gap-2 w-full sm:w-auto">
               <Plus className="h-4 w-4" /> Add Expense
             </Button>
           </DialogTrigger>
-          <DialogContent className="glass-card border-white/20">
+          <DialogContent className="glass-card border-white/20 max-w-lg mx-4 sm:mx-auto">
             <DialogHeader>
               <DialogTitle>Add Expense</DialogTitle>
             </DialogHeader>
@@ -163,49 +163,49 @@ export const ExpensesPage = () => {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <GlassCard className="flex items-center gap-4">
-          <div className="p-3 rounded-xl bg-green-500/10">
-            <DollarSign className="h-6 w-6 text-green-500" />
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        <GlassCard className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4">
+          <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-green-500/10 flex-shrink-0">
+            <DollarSign className="h-5 w-5 sm:h-6 sm:w-6 text-green-500" />
           </div>
-          <div>
-            <p className="text-2xl font-bold">₹{totalMonthly.toLocaleString()}</p>
-            <p className="text-sm text-muted-foreground">This Month</p>
-          </div>
-        </GlassCard>
-
-        <GlassCard className="flex items-center gap-4">
-          <div className="p-3 rounded-xl bg-primary/10">
-            <TrendingUp className="h-6 w-6 text-primary" />
-          </div>
-          <div>
-            <p className="text-2xl font-bold">₹{totalAll.toLocaleString()}</p>
-            <p className="text-sm text-muted-foreground">All Time</p>
+          <div className="min-w-0">
+            <p className="text-lg sm:text-2xl font-bold truncate">₹{totalMonthly.toLocaleString()}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground">This Month</p>
           </div>
         </GlassCard>
 
-        <GlassCard className="flex items-center gap-4">
-          <div className="p-3 rounded-xl bg-orange-500/10">
-            <TrendingDown className="h-6 w-6 text-orange-500" />
+        <GlassCard className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4">
+          <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-primary/10 flex-shrink-0">
+            <TrendingUp className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
           </div>
-          <div>
-            <p className="text-2xl font-bold">{monthlyExpenses.length}</p>
-            <p className="text-sm text-muted-foreground">Transactions</p>
+          <div className="min-w-0">
+            <p className="text-lg sm:text-2xl font-bold truncate">₹{totalAll.toLocaleString()}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground">All Time</p>
+          </div>
+        </GlassCard>
+
+        <GlassCard className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4">
+          <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-orange-500/10 flex-shrink-0">
+            <TrendingDown className="h-5 w-5 sm:h-6 sm:w-6 text-orange-500" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-lg sm:text-2xl font-bold">{monthlyExpenses.length}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground">Transactions</p>
           </div>
         </GlassCard>
       </div>
 
       {/* Category Breakdown */}
       {categoryTotals.length > 0 && (
-        <GlassCard>
-          <h3 className="font-semibold mb-4">Monthly Breakdown</h3>
-          <div className="space-y-3">
+        <GlassCard className="p-3 sm:p-4">
+          <h3 className="font-semibold mb-3 sm:mb-4 text-sm sm:text-base">Monthly Breakdown</h3>
+          <div className="space-y-2 sm:space-y-3">
             {categoryTotals.map(({ category, total }) => (
-              <div key={category} className="flex items-center gap-3">
-                <span className={`w-3 h-3 rounded-full ${expenseCategoryColors[category]}`} />
-                <span className="capitalize flex-1">{category}</span>
+              <div key={category} className="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm">
+                <span className={`w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full flex-shrink-0 ${expenseCategoryColors[category]}`} />
+                <span className="capitalize flex-1 truncate">{category}</span>
                 <span className="font-medium">₹{total.toLocaleString()}</span>
-                <span className="text-sm text-muted-foreground">
+                <span className="text-muted-foreground w-10 text-right">
                   ({((total / totalMonthly) * 100).toFixed(0)}%)
                 </span>
               </div>
@@ -215,7 +215,7 @@ export const ExpensesPage = () => {
       )}
 
       {/* Filters */}
-      <div className="flex gap-4 items-center">
+      <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:items-center">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
@@ -226,7 +226,7 @@ export const ExpensesPage = () => {
           />
         </div>
         <Select value={categoryFilter} onValueChange={(v) => setCategoryFilter(v as ExpenseCategory | 'all')}>
-          <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-full sm:w-40"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Categories</SelectItem>
             {expenseCategories.map(cat => (
@@ -238,13 +238,13 @@ export const ExpensesPage = () => {
 
       {/* Expense List */}
       {isLoading ? (
-        <div className="text-center py-12">Loading expenses...</div>
+        <div className="text-center py-8 sm:py-12">Loading expenses...</div>
       ) : filteredExpenses.length === 0 ? (
-        <GlassCard className="text-center py-12">
-          <p className="text-muted-foreground">No expenses found. Add one to start tracking!</p>
+        <GlassCard className="text-center py-8 sm:py-12">
+          <p className="text-muted-foreground text-sm sm:text-base">No expenses found. Add one to start tracking!</p>
         </GlassCard>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2 sm:space-y-3">
           <AnimatePresence>
             {filteredExpenses.map(expense => (
               <motion.div
@@ -253,19 +253,19 @@ export const ExpensesPage = () => {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 20 }}
               >
-                <GlassCard className="flex items-center gap-4 py-4">
-                  <span className={`w-3 h-3 rounded-full ${expenseCategoryColors[expense.category as ExpenseCategory]}`} />
-                  <div className="flex-1">
-                    <p className="font-medium">₹{Number(expense.amount).toLocaleString()}</p>
-                    <p className="text-sm text-muted-foreground">
+                <GlassCard className="flex items-center gap-3 sm:gap-4 p-3 sm:py-4 sm:px-4">
+                  <span className={`w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full flex-shrink-0 ${expenseCategoryColors[expense.category as ExpenseCategory]}`} />
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-sm sm:text-base">₹{Number(expense.amount).toLocaleString()}</p>
+                    <p className="text-xs sm:text-sm text-muted-foreground truncate">
                       {expense.description || expense.category} • {format(new Date(expense.expense_date), 'MMM d, yyyy')}
                     </p>
                   </div>
-                  <span className="px-2 py-1 text-xs rounded-full bg-muted capitalize">{expense.category}</span>
+                  <span className="px-2 py-0.5 sm:py-1 text-xs rounded-full bg-muted capitalize hidden sm:inline">{expense.category}</span>
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="text-destructive"
+                    className="text-destructive h-8 w-8 flex-shrink-0"
                     onClick={() => deleteExpense.mutate(expense.id)}
                   >
                     <Trash2 className="h-4 w-4" />
