@@ -80,8 +80,13 @@ export const DiaryPage = () => {
 
     if (uploadError) throw uploadError;
 
-    const { data } = supabase.storage.from('user-uploads').getPublicUrl(fileName);
-    return data.publicUrl;
+    // Use signed URL for private bucket access
+    const { data, error: signedUrlError } = await supabase.storage
+      .from('user-uploads')
+      .createSignedUrl(fileName, 60 * 60 * 24 * 365); // 1 year expiry
+    
+    if (signedUrlError) throw signedUrlError;
+    return data.signedUrl;
   };
 
   const addEntry = useMutation({

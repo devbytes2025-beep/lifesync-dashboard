@@ -51,13 +51,16 @@ export const ProofWallPage = () => {
       
       if (uploadError) throw uploadError;
 
-      const { data: { publicUrl } } = supabase.storage
+      // Use signed URL for private bucket access
+      const { data: signedUrlData, error: signedUrlError } = await supabase.storage
         .from('user-uploads')
-        .getPublicUrl(fileName);
+        .createSignedUrl(fileName, 60 * 60 * 24 * 365); // 1 year expiry
+
+      if (signedUrlError) throw signedUrlError;
 
       const { error: insertError } = await supabase.from('proof_images').insert({
         user_id: user.id,
-        image_url: publicUrl,
+        image_url: signedUrlData.signedUrl,
         caption: caption || null,
       });
 
