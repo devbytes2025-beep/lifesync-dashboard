@@ -51,6 +51,9 @@ export const Sidebar = () => {
     }
   };
 
+  // On desktop, sidebar should always be visible (collapsed or expanded)
+  // On mobile, sidebar slides in from left when open
+  
   return (
     <>
       {/* Mobile Overlay */}
@@ -67,22 +70,21 @@ export const Sidebar = () => {
       </AnimatePresence>
 
       {/* Sidebar */}
-      <motion.aside
-        initial={false}
-        animate={{ 
-          x: isMobile ? (sidebarOpen ? 0 : -280) : 0,
-          width: isMobile ? 280 : (sidebarOpen ? 240 : 80)
-        }}
-        transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+      <aside
         className={cn(
-          "fixed left-0 top-16 bottom-0 z-40 glass-card rounded-none border-l-0 border-b-0 overflow-hidden",
-          isMobile && !sidebarOpen && "pointer-events-none"
+          "fixed left-0 top-16 bottom-0 z-30 bg-card border-r border-border transition-all duration-300 ease-in-out",
+          // Mobile: slide in/out
+          isMobile && (sidebarOpen ? "translate-x-0 w-[280px]" : "-translate-x-full w-[280px]"),
+          // Desktop: always visible, just change width
+          !isMobile && (sidebarOpen ? "w-[240px]" : "w-20"),
+          // Ensure proper z-index
+          isMobile && sidebarOpen && "z-50"
         )}
       >
         <div className="flex flex-col h-full py-4">
           {/* Mobile close button */}
-          {isMobile && (
-            <div className="px-3 pb-2 flex justify-end lg:hidden">
+          {isMobile && sidebarOpen && (
+            <div className="px-3 pb-2 flex justify-end">
               <Button
                 variant="ghost"
                 size="icon"
@@ -104,18 +106,15 @@ export const Sidebar = () => {
                       'flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors',
                       isActive
                         ? 'gradient-bg text-white'
-                        : 'hover:bg-muted text-muted-foreground hover:text-foreground'
+                        : 'hover:bg-muted text-muted-foreground hover:text-foreground',
+                      !sidebarOpen && !isMobile && 'justify-center px-2'
                     )}
                   >
                     <item.icon className="h-5 w-5 flex-shrink-0" />
                     {(sidebarOpen || isMobile) && (
-                      <motion.span
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        className="text-sm font-medium"
-                      >
+                      <span className="text-sm font-medium whitespace-nowrap">
                         {item.label}
-                      </motion.span>
+                      </span>
                     )}
                   </motion.div>
                 </Link>
@@ -123,7 +122,7 @@ export const Sidebar = () => {
             })}
           </div>
 
-          {/* Profile & Settings - Always visible on mobile */}
+          {/* Profile & Settings */}
           <div className="px-3 pt-2 border-t border-border space-y-1">
             {bottomNavItems.map((item) => {
               const isActive = location.pathname === item.path;
@@ -135,18 +134,15 @@ export const Sidebar = () => {
                       'flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors',
                       isActive
                         ? 'gradient-bg text-white'
-                        : 'hover:bg-muted text-muted-foreground hover:text-foreground'
+                        : 'hover:bg-muted text-muted-foreground hover:text-foreground',
+                      !sidebarOpen && !isMobile && 'justify-center px-2'
                     )}
                   >
                     <item.icon className="h-5 w-5 flex-shrink-0" />
                     {(sidebarOpen || isMobile) && (
-                      <motion.span
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        className="text-sm font-medium"
-                      >
+                      <span className="text-sm font-medium whitespace-nowrap">
                         {item.label}
-                      </motion.span>
+                      </span>
                     )}
                   </motion.div>
                 </Link>
@@ -161,21 +157,21 @@ export const Sidebar = () => {
                 variant="ghost"
                 size="sm"
                 onClick={() => setSidebarOpen(!sidebarOpen)}
-                className="w-full justify-center"
+                className={cn("w-full", sidebarOpen ? "justify-start" : "justify-center")}
               >
-                {!sidebarOpen ? (
-                  <ChevronRight className="h-4 w-4" />
-                ) : (
+                {sidebarOpen ? (
                   <>
                     <ChevronLeft className="h-4 w-4 mr-2" />
                     <span>Collapse</span>
                   </>
+                ) : (
+                  <ChevronRight className="h-4 w-4" />
                 )}
               </Button>
             </div>
           )}
         </div>
-      </motion.aside>
+      </aside>
     </>
   );
 };

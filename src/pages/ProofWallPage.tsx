@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { SignedImage } from '@/components/ui/SignedImage';
 import { toast } from 'sonner';
 import { Plus, Image, Heart, Trash2 } from 'lucide-react';
 import { Database } from '@/integrations/supabase/types';
@@ -184,8 +185,8 @@ export const ProofWallPage = () => {
                 onClick={() => setViewImage(image)}
               >
                 <div className="relative aspect-square rounded-lg sm:rounded-xl overflow-hidden group">
-                  <img
-                    src={image.image_url}
+                  <SignedImage
+                    storedUrl={image.image_url}
                     alt={image.caption || 'Proof'}
                     className="w-full h-full object-cover"
                   />
@@ -240,8 +241,8 @@ export const ProofWallPage = () => {
                   </Button>
                 </div>
               </div>
-              <img
-                src={viewImage.image_url}
+              <SignedImage
+                storedUrl={viewImage.image_url}
                 alt={viewImage.caption || 'Proof'}
                 className="w-full rounded-lg sm:rounded-xl"
               />

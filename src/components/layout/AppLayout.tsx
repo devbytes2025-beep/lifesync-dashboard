@@ -5,10 +5,10 @@ import { MoodModal } from '@/components/modals/MoodModal';
 import { useAuth } from '@/hooks/useAuth';
 import { FullPageLoader } from '@/components/ui/LoadingSpinner';
 import { useAppStore } from '@/store/appStore';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { format } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
-
+import { cn } from '@/lib/utils';
 export const AppLayout = () => {
   const { user, isLoading, isInitialized } = useAuth();
   const { showMoodModal, setShowMoodModal, lastMoodDate, setLastMoodDate, sidebarOpen } = useAppStore();
@@ -49,12 +49,17 @@ export const AppLayout = () => {
     <div className="min-h-screen bg-background">
       <Navbar />
       <Sidebar />
+      {/* Main content - properly offset from sidebar */}
       <main 
-        className={`pt-20 min-h-screen transition-all duration-300 ${
-          sidebarOpen ? 'lg:pl-[240px]' : 'lg:pl-20'
-        }`}
+        className={cn(
+          "pt-16 min-h-screen transition-all duration-300 ease-in-out",
+          // Desktop: offset by sidebar width
+          sidebarOpen ? "lg:ml-[240px]" : "lg:ml-20",
+          // Mobile: no offset (sidebar overlays)
+          "ml-0"
+        )}
       >
-        <div className="p-4 md:p-6">
+        <div className="p-4 md:p-6 lg:p-8">
           <Outlet />
         </div>
       </main>
