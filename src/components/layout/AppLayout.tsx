@@ -11,7 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 export const AppLayout = () => {
   const { user, isLoading, isInitialized } = useAuth();
-  const { showMoodModal, setShowMoodModal, lastMoodDate, setLastMoodDate, sidebarOpen } = useAppStore();
+  const { showMoodModal, setShowMoodModal, lastMoodDate, setLastMoodDate, sidebarOpen, sidebarHidden } = useAppStore();
 
   useEffect(() => {
     const checkMoodForToday = async () => {
@@ -53,8 +53,8 @@ export const AppLayout = () => {
       <main 
         className={cn(
           "pt-16 min-h-screen transition-all duration-300 ease-in-out",
-          // Desktop: offset by sidebar width (w-60 = 240px, w-20 = 80px)
-          sidebarOpen ? "lg:ml-60" : "lg:ml-20",
+          // Desktop: offset by sidebar width (w-60 = 240px, w-20 = 80px), or no offset if hidden
+          sidebarHidden ? "lg:ml-0" : (sidebarOpen ? "lg:ml-60" : "lg:ml-20"),
           // Mobile: no offset (sidebar overlays)
           "ml-0"
         )}

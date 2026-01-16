@@ -41,7 +41,7 @@ const bottomNavItems = [
 ];
 
 export const Sidebar = () => {
-  const { sidebarOpen, setSidebarOpen } = useAppStore();
+  const { sidebarOpen, setSidebarOpen, sidebarHidden, setSidebarHidden } = useAppStore();
   const location = useLocation();
   const isMobile = useIsMobile();
 
@@ -51,8 +51,10 @@ export const Sidebar = () => {
     }
   };
 
-  // On desktop, sidebar should always be visible (collapsed or expanded)
-  // On mobile, sidebar slides in from left when open
+  // If sidebar is completely hidden on desktop, don't render it
+  if (!isMobile && sidebarHidden) {
+    return null;
+  }
   
   return (
     <>
@@ -153,9 +155,9 @@ export const Sidebar = () => {
             })}
           </div>
 
-          {/* Collapse button - desktop only */}
+          {/* Collapse/Hide buttons - desktop only */}
           {!isMobile && (
-            <div className="px-3 pt-4 border-t border-border">
+            <div className="px-3 pt-4 border-t border-border space-y-1">
               <Button
                 variant="ghost"
                 size="sm"
@@ -171,6 +173,17 @@ export const Sidebar = () => {
                   <ChevronRight className="h-4 w-4" />
                 )}
               </Button>
+              {sidebarOpen && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSidebarHidden(true)}
+                  className="w-full justify-start text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-4 w-4 mr-2" />
+                  <span>Hide Sidebar</span>
+                </Button>
+              )}
             </div>
           )}
         </div>
