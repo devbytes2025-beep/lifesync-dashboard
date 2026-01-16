@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { SignedImage } from '@/components/ui/SignedImage';
 import { toast } from 'sonner';
 import { Plus, BookOpen, Calendar, Trash2, Search, Eye, Edit, Image, X } from 'lucide-react';
 import { Database } from '@/integrations/supabase/types';
@@ -466,8 +467,8 @@ export const DiaryPage = () => {
                 <div className="mt-4 grid grid-cols-2 gap-2">
                   {entryImages.map(img => (
                     <div key={img.id} className="relative group">
-                      <img 
-                        src={img.image_url} 
+                      <SignedImage 
+                        storedUrl={img.image_url} 
                         alt="Diary" 
                         className="w-full h-32 sm:h-40 object-cover rounded-lg"
                       />

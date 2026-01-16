@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useSignedUrl } from '@/hooks/useSignedUrl';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,6 +26,9 @@ export const ProfilePage = () => {
     date_of_birth: '',
   });
   const [showSecretKey, setShowSecretKey] = useState(false);
+  
+  // Use auto-refreshing signed URL for avatar
+  const { signedUrl: avatarUrl } = useSignedUrl(profile?.avatar_url);
 
   useEffect(() => {
     if (profile) {
@@ -136,7 +140,7 @@ export const ProfilePage = () => {
       <GlassCard className="flex flex-col items-center gap-3 sm:gap-4 p-4 sm:p-6">
         <div className="relative">
           <Avatar className="w-20 h-20 sm:w-24 sm:h-24">
-            <AvatarImage src={profile?.avatar_url || undefined} />
+            <AvatarImage src={avatarUrl || undefined} />
             <AvatarFallback className="text-xl sm:text-2xl gradient-bg text-white">
               {getInitials(profile?.username || '')}
             </AvatarFallback>
