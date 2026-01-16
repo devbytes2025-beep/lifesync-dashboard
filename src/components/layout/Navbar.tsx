@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Menu, X, LogOut, User, Settings, Moon, Sun, Sparkles } from 'lucide-react';
+import { Menu, X, LogOut, User, Settings, Moon, Sun, Sparkles, PanelLeft } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,11 +16,17 @@ import { useAppStore } from '@/store/appStore';
 import { useAudio } from '@/hooks/useAudio';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 export const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { user, profile, signOut } = useAuth();
-  const { darkMode, setDarkMode, setSidebarOpen, sidebarOpen } = useAppStore();
+  const { darkMode, setDarkMode, setSidebarOpen, sidebarOpen, sidebarHidden, setSidebarHidden } = useAppStore();
   const { playClick } = useAudio();
   const location = useLocation();
   const isMobile = useIsMobile();
@@ -80,7 +86,28 @@ export const Navbar = () => {
         </Link>
 
         {/* Desktop Menu */}
-        <div className="hidden md:flex items-center gap-4">
+        <div className="hidden md:flex items-center gap-2">
+          {/* Show sidebar toggle when sidebar is hidden */}
+          {user && sidebarHidden && (
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setSidebarHidden(false)}
+                    className={isLandingPage ? 'text-white hover:bg-white/20' : ''}
+                  >
+                    <PanelLeft className="h-5 w-5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Show Sidebar</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          )}
+          
           <Button
             variant="ghost"
             size="icon"
