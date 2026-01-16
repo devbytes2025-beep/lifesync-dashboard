@@ -53,8 +53,8 @@ export const AppLayout = () => {
       <main 
         className={cn(
           "pt-16 min-h-screen transition-all duration-300 ease-in-out",
-          // Desktop: offset by sidebar width
-          sidebarOpen ? "lg:ml-[240px]" : "lg:ml-20",
+          // Desktop: offset by sidebar width (w-60 = 240px, w-20 = 80px)
+          sidebarOpen ? "lg:ml-60" : "lg:ml-20",
           // Mobile: no offset (sidebar overlays)
           "ml-0"
         )}
