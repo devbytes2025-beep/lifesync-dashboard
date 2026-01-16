@@ -72,13 +72,16 @@ export const Sidebar = () => {
       {/* Sidebar */}
       <aside
         className={cn(
-          "fixed left-0 top-16 bottom-0 z-30 bg-card border-r border-border transition-all duration-300 ease-in-out",
-          // Mobile: slide in/out
-          isMobile && (sidebarOpen ? "translate-x-0 w-[280px]" : "-translate-x-full w-[280px]"),
-          // Desktop: always visible, just change width
-          !isMobile && (sidebarOpen ? "w-[240px]" : "w-20"),
-          // Ensure proper z-index
-          isMobile && sidebarOpen && "z-50"
+          "fixed left-0 top-16 bottom-0 bg-card border-r border-border transition-all duration-300 ease-in-out",
+          // Mobile: slide in/out with overlay behavior
+          isMobile ? (
+            sidebarOpen 
+              ? "translate-x-0 w-[280px] z-50" 
+              : "-translate-x-full w-[280px] z-30"
+          ) : (
+            // Desktop: always visible, not overlapping, just change width
+            sidebarOpen ? "w-60 z-20" : "w-20 z-20"
+          )
         )}
       >
         <div className="flex flex-col h-full py-4">
