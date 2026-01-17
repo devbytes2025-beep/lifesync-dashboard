@@ -1,17 +1,24 @@
-import { Outlet, Navigate } from 'react-router-dom';
+import { Outlet, Navigate, useLocation } from 'react-router-dom';
+import { AnimatePresence } from 'framer-motion';
 import { Navbar } from './Navbar';
 import { Sidebar } from './Sidebar';
 import { MoodModal } from '@/components/modals/MoodModal';
 import { useAuth } from '@/hooks/useAuth';
 import { FullPageLoader } from '@/components/ui/LoadingSpinner';
 import { useAppStore } from '@/store/appStore';
+import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useEffect } from 'react';
 import { format } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
+
 export const AppLayout = () => {
   const { user, isLoading, isInitialized } = useAuth();
   const { showMoodModal, setShowMoodModal, lastMoodDate, setLastMoodDate, sidebarOpen, sidebarHidden } = useAppStore();
+  const location = useLocation();
+
+  // Initialize keyboard shortcuts
+  useKeyboardShortcuts();
 
   useEffect(() => {
     const checkMoodForToday = async () => {
@@ -60,7 +67,9 @@ export const AppLayout = () => {
         )}
       >
         <div className="p-4 md:p-6 lg:p-8">
-          <Outlet />
+          <AnimatePresence mode="wait">
+            <Outlet key={location.pathname} />
+          </AnimatePresence>
         </div>
       </main>
       <MoodModal 
