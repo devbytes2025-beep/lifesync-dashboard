@@ -14,6 +14,63 @@ export type Database = {
   }
   public: {
     Tables: {
+      affirmations: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          is_active: boolean
+          text: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          text: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          text?: string
+        }
+        Relationships: []
+      }
+      badges: {
+        Row: {
+          created_at: string
+          description: string
+          icon: string
+          id: string
+          name: string
+          requirement_type: string
+          requirement_value: number
+          xp_reward: number
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          icon: string
+          id?: string
+          name: string
+          requirement_type: string
+          requirement_value?: number
+          xp_reward?: number
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          icon?: string
+          id?: string
+          name?: string
+          requirement_type?: string
+          requirement_value?: number
+          xp_reward?: number
+        }
+        Relationships: []
+      }
       challenge_daily_marks: {
         Row: {
           challenge_id: string
@@ -140,6 +197,7 @@ export type Database = {
           subject: string
           updated_at: string
           user_id: string
+          voice_note_url: string | null
         }
         Insert: {
           content: string
@@ -150,6 +208,7 @@ export type Database = {
           subject: string
           updated_at?: string
           user_id: string
+          voice_note_url?: string | null
         }
         Update: {
           content?: string
@@ -160,6 +219,7 @@ export type Database = {
           subject?: string
           updated_at?: string
           user_id?: string
+          voice_note_url?: string | null
         }
         Relationships: []
       }
@@ -222,6 +282,42 @@ export type Database = {
           id?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      goal_templates: {
+        Row: {
+          category: string
+          created_at: string
+          description: string | null
+          icon: string | null
+          id: string
+          is_active: boolean
+          name: string
+          suggested_duration: string | null
+          task_type: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          description?: string | null
+          icon?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          suggested_duration?: string | null
+          task_type?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          icon?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          suggested_duration?: string | null
+          task_type?: string
         }
         Relationships: []
       }
@@ -479,6 +575,103 @@ export type Database = {
         }
         Relationships: []
       }
+      user_affirmations: {
+        Row: {
+          affirmation_id: string
+          created_at: string
+          id: string
+          is_liked: boolean | null
+          shown_date: string
+          user_id: string
+        }
+        Insert: {
+          affirmation_id: string
+          created_at?: string
+          id?: string
+          is_liked?: boolean | null
+          shown_date?: string
+          user_id: string
+        }
+        Update: {
+          affirmation_id?: string
+          created_at?: string
+          id?: string
+          is_liked?: boolean | null
+          shown_date?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_affirmations_affirmation_id_fkey"
+            columns: ["affirmation_id"]
+            isOneToOne: false
+            referencedRelation: "affirmations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_badges: {
+        Row: {
+          badge_id: string
+          earned_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          badge_id: string
+          earned_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          badge_id?: string
+          earned_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_badges_badge_id_fkey"
+            columns: ["badge_id"]
+            isOneToOne: false
+            referencedRelation: "badges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_gamification: {
+        Row: {
+          created_at: string
+          current_level: number
+          id: string
+          total_badges: number
+          total_xp: number
+          updated_at: string
+          user_id: string
+          xp_for_next_level: number
+        }
+        Insert: {
+          created_at?: string
+          current_level?: number
+          id?: string
+          total_badges?: number
+          total_xp?: number
+          updated_at?: string
+          user_id: string
+          xp_for_next_level?: number
+        }
+        Update: {
+          created_at?: string
+          current_level?: number
+          id?: string
+          total_badges?: number
+          total_xp?: number
+          updated_at?: string
+          user_id?: string
+          xp_for_next_level?: number
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -497,6 +690,33 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      xp_history: {
+        Row: {
+          created_at: string
+          id: string
+          source: string
+          source_id: string | null
+          user_id: string
+          xp_amount: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          source: string
+          source_id?: string | null
+          user_id: string
+          xp_amount: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          source?: string
+          source_id?: string | null
+          user_id?: string
+          xp_amount?: number
         }
         Relationships: []
       }

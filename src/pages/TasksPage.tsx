@@ -5,6 +5,7 @@ import { format, subDays, parseISO } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useAudio } from '@/hooks/useAudio';
+import { useGamification } from '@/hooks/useGamification';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,8 +17,9 @@ import { Celebration, MiniCelebration } from '@/components/ui/Celebration';
 import { PageTransition, staggerContainer, staggerItem } from '@/components/ui/PageTransition';
 import { TaskProgressBar } from '@/components/tasks/TaskProgressBar';
 import { TaskCategoryFilter } from '@/components/tasks/TaskCategoryFilter';
+import { GoalTemplatesModal } from '@/components/gamification/GoalTemplatesModal';
 import { toast } from 'sonner';
-import { Plus, Flame, CheckCircle, Trash2, Target, Calendar, AlertTriangle, MessageSquare } from 'lucide-react';
+import { Plus, Flame, CheckCircle, Trash2, Target, Calendar, AlertTriangle, MessageSquare, Lightbulb, Zap } from 'lucide-react';
 import { TaskCategory, TaskType, categoryColors } from '@/types';
 import { Database } from '@/integrations/supabase/types';
 
@@ -27,6 +29,7 @@ type TaskCompletionRow = Database['public']['Tables']['task_completions']['Row']
 export const TasksPage = () => {
   const { user } = useAuth();
   const { playClick, playSuccess, playCelebration, playComplete, playPop } = useAudio();
+  const { addXP } = useGamification();
   const queryClient = useQueryClient();
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isCompleteOpen, setIsCompleteOpen] = useState(false);
@@ -43,6 +46,18 @@ export const TasksPage = () => {
     end_date: '',
   });
   const [completeData, setCompleteData] = useState({ remarks: '' });
+
+  // Handle template selection
+  const handleTemplateSelect = (template: { name: string; reason: string; category: string; task_type: string }) => {
+    setFormData({
+      ...formData,
+      name: template.name,
+      reason: template.reason,
+      category: template.category as TaskCategory,
+      task_type: template.task_type as TaskType,
+    });
+    setIsAddOpen(true);
+  };
 
   const { data: tasks = [], isLoading } = useQuery({
     queryKey: ['tasks'],
@@ -120,7 +135,7 @@ export const TasksPage = () => {
         }).eq('id', taskId);
       }
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['task_completions'] });
       setIsCompleteOpen(false);
@@ -128,7 +143,15 @@ export const TasksPage = () => {
       setCompleteData({ remarks: '' });
       setShowCelebration(true);
       playCelebration();
-      toast.success('Task completed! 🎉');
+      
+      // Award XP for task completion
+      try {
+        await addXP({ amount: 10, source: 'task_completion' });
+      } catch (e) {
+        console.log('XP not awarded:', e);
+      }
+      
+      toast.success('Task completed! +10 XP 🎉');
     },
     onError: () => toast.error('Failed to complete task'),
   });
@@ -175,14 +198,24 @@ export const TasksPage = () => {
             <h1 className="text-2xl sm:text-3xl font-bold">Tasks</h1>
             <p className="text-sm sm:text-base text-muted-foreground">Track your daily habits and goals</p>
           </div>
-          <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-            <DialogTrigger asChild>
-              <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                <Button className="gap-2 w-full sm:w-auto" onClick={playClick}>
-                  <Plus className="h-4 w-4" /> Add Task
+          <div className="flex gap-2">
+            <GoalTemplatesModal 
+              onSelectTemplate={handleTemplateSelect}
+              trigger={
+                <Button variant="outline" className="gap-2">
+                  <Lightbulb className="h-4 w-4" />
+                  <span className="hidden sm:inline">Templates</span>
                 </Button>
-              </motion.div>
-            </DialogTrigger>
+              }
+            />
+            <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+              <DialogTrigger asChild>
+                <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                  <Button className="gap-2" onClick={playClick}>
+                    <Plus className="h-4 w-4" /> Add Task
+                  </Button>
+                </motion.div>
+              </DialogTrigger>
             <DialogContent className="glass-card border-white/20 max-w-lg mx-4 sm:mx-auto max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Create New Task</DialogTitle>
@@ -257,6 +290,7 @@ export const TasksPage = () => {
               </div>
             </DialogContent>
           </Dialog>
+          </div>
         </motion.div>
 
         {/* Category Filter */}

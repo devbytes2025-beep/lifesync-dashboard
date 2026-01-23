@@ -6,21 +6,16 @@ import { useAuth } from '@/hooks/useAuth';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { PageTransition, staggerContainer, staggerItem } from '@/components/ui/PageTransition';
 import { 
-  CheckCircle, ListTodo, DollarSign, TrendingUp, Flame, Quote, 
-  Target, Calendar, BookOpen, Trophy, ArrowRight
+  CheckCircle, ListTodo, DollarSign, TrendingUp, Flame, 
+  Target, Calendar, BookOpen, Trophy, ArrowRight, Zap
 } from 'lucide-react';
 import { moodEmojis } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-
-const motivationalQuotes = [
-  "The secret of getting ahead is getting started.",
-  "Small daily improvements lead to stunning results.",
-  "Your only limit is you.",
-  "Dream big, start small, act now.",
-  "Progress, not perfection.",
-];
+import { XPProgressCard } from '@/components/gamification/XPProgressCard';
+import { BadgesDisplay } from '@/components/gamification/BadgesDisplay';
+import { AffirmationCard } from '@/components/gamification/AffirmationCard';
 
 export const Dashboard = () => {
   const { profile } = useAuth();
@@ -29,7 +24,6 @@ export const Dashboard = () => {
   const hour = now.getHours();
   
   const greeting = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
-  const randomQuote = motivationalQuotes[Math.floor(Math.random() * motivationalQuotes.length)];
 
   // Format time in 12-hour format
   const formatTime12Hour = (date: Date) => {
@@ -248,33 +242,11 @@ export const Dashboard = () => {
           </motion.div>
         </motion.div>
 
-        {/* Motivational Quote */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-        >
-          <GlassCard className="flex items-start gap-3 sm:gap-4 p-3 sm:p-4 hover:shadow-xl transition-all duration-300">
-            <motion.div 
-              className="p-2 sm:p-3 rounded-lg sm:rounded-xl gradient-bg flex-shrink-0"
-              animate={{ rotate: [0, 5, -5, 0] }}
-              transition={{ duration: 4, repeat: Infinity }}
-            >
-              <Quote className="h-4 w-4 sm:h-6 sm:w-6 text-white" />
-            </motion.div>
-            <div className="min-w-0">
-              <h3 className="font-semibold mb-1 text-sm sm:text-base">Daily Motivation</h3>
-              <motion.p 
-                className="text-muted-foreground italic text-xs sm:text-sm"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.6 }}
-              >
-                "{randomQuote}"
-              </motion.p>
-            </div>
-          </GlassCard>
-        </motion.div>
+        {/* Gamification Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <XPProgressCard />
+          <AffirmationCard />
+        </div>
 
         {/* Active Challenges Section */}
         <motion.div
@@ -566,6 +538,9 @@ export const Dashboard = () => {
             </GlassCard>
           </motion.div>
         </motion.div>
+
+        {/* Badges Section */}
+        <BadgesDisplay maxDisplay={12} />
       </div>
     </PageTransition>
   );
