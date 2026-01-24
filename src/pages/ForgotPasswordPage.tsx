@@ -5,11 +5,11 @@ import { Mail, ArrowLeft, CheckCircle } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { AnimatedButton } from '@/components/ui/AnimatedButton';
+import { TextCaptcha } from '@/components/ui/TextCaptcha';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -22,6 +22,7 @@ type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
 export const ForgotPasswordPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isEmailSent, setIsEmailSent] = useState(false);
+  const [isCaptchaValid, setIsCaptchaValid] = useState(false);
 
   const form = useForm<ForgotPasswordFormData>({
     resolver: zodResolver(forgotPasswordSchema),
@@ -109,7 +110,9 @@ export const ForgotPasswordPage = () => {
                 )}
               </div>
 
-              <AnimatedButton gradient glow className="w-full" disabled={isLoading}>
+              <TextCaptcha onVerify={setIsCaptchaValid} />
+
+              <AnimatedButton gradient glow className="w-full" disabled={isLoading || !isCaptchaValid}>
                 {isLoading ? 'Sending...' : 'Reset Password'}
               </AnimatedButton>
             </form>
