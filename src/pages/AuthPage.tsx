@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { AnimatedButton } from '@/components/ui/AnimatedButton';
+import { TextCaptcha } from '@/components/ui/TextCaptcha';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
 
@@ -33,6 +34,7 @@ export const AuthPage = () => {
   const [searchParams] = useSearchParams();
   const [isLogin, setIsLogin] = useState(searchParams.get('mode') !== 'signup');
   const [showPassword, setShowPassword] = useState(false);
+  const [isCaptchaValid, setIsCaptchaValid] = useState(false);
   const { signIn, signUp, signInWithGoogle, user, isLoading } = useAuth();
 
   const loginForm = useForm<LoginFormData>({
@@ -153,7 +155,9 @@ export const AuthPage = () => {
                 </Link>
               </div>
 
-              <AnimatedButton gradient glow className="w-full" disabled={isLoading}>
+              <TextCaptcha onVerify={setIsCaptchaValid} />
+
+              <AnimatedButton gradient glow className="w-full" disabled={isLoading || !isCaptchaValid}>
                 {isLoading ? 'Signing in...' : 'Sign In'}
               </AnimatedButton>
             </form>
@@ -234,7 +238,9 @@ export const AuthPage = () => {
                 )}
               </div>
 
-              <AnimatedButton gradient glow className="w-full" disabled={isLoading}>
+              <TextCaptcha onVerify={setIsCaptchaValid} />
+
+              <AnimatedButton gradient glow className="w-full" disabled={isLoading || !isCaptchaValid}>
                 {isLoading ? 'Creating account...' : 'Create Account'}
               </AnimatedButton>
             </form>
