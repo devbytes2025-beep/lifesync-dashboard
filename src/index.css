@@ -127,6 +127,48 @@
     @apply bg-white/20 backdrop-blur-md border border-white/30 hover:bg-white/30 transition-all duration-300;
   }
 
+  /* Enhanced 3D Glass card */
+  .glass-3d {
+    @apply relative overflow-hidden;
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.9) 0%,
+      rgba(255, 255, 255, 0.7) 100%
+    );
+    backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    box-shadow: 
+      0 4px 30px rgba(0, 0, 0, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8),
+      0 1px 3px rgba(0, 0, 0, 0.05);
+  }
+
+  .dark .glass-3d {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.08) 0%,
+      rgba(255, 255, 255, 0.03) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 
+      0 4px 30px rgba(0, 0, 0, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 1px 3px rgba(0, 0, 0, 0.2);
+  }
+
+  /* 3D perspective utilities */
+  .perspective-1000 {
+    perspective: 1000px;
+  }
+
+  .perspective-2000 {
+    perspective: 2000px;
+  }
+
+  .preserve-3d {
+    transform-style: preserve-3d;
+  }
+
   /* Gradient backgrounds */
   .gradient-bg {
     background: linear-gradient(135deg, hsl(var(--gradient-start)) 0%, hsl(var(--gradient-end)) 100%);
@@ -146,6 +188,14 @@
   .gradient-text {
     @apply bg-clip-text text-transparent;
     background: linear-gradient(135deg, hsl(var(--gradient-start)) 0%, hsl(var(--gradient-end)) 100%);
+  }
+
+  /* Aurora gradient */
+  .aurora-bg {
+    background: 
+      radial-gradient(ellipse 80% 50% at 50% -20%, hsl(262, 83%, 58%, 0.3), transparent),
+      radial-gradient(ellipse 60% 50% at 30% 10%, hsl(217, 91%, 60%, 0.2), transparent),
+      radial-gradient(ellipse 60% 40% at 70% 20%, hsl(262, 83%, 58%, 0.15), transparent);
   }
 
   /* Animations */
@@ -176,6 +226,25 @@
     100% { transform: scale(1); opacity: 0; }
   }
 
+  @keyframes glow-pulse {
+    0%, 100% { 
+      filter: drop-shadow(0 0 8px hsl(var(--primary) / 0.4));
+    }
+    50% { 
+      filter: drop-shadow(0 0 20px hsl(var(--primary) / 0.7));
+    }
+  }
+
+  @keyframes border-dance {
+    0%, 100% { border-color: hsl(var(--primary)); }
+    50% { border-color: hsl(var(--accent)); }
+  }
+
+  @keyframes skeleton-wave {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+
   .animate-float {
     animation: float 3s ease-in-out infinite;
   }
@@ -186,6 +255,26 @@
 
   .animate-shimmer {
     animation: shimmer 2s infinite;
+  }
+
+  .animate-glow-pulse {
+    animation: glow-pulse 2s ease-in-out infinite;
+  }
+
+  .animate-border-dance {
+    animation: border-dance 3s ease-in-out infinite;
+  }
+
+  /* Enhanced skeleton loading */
+  .skeleton-shimmer {
+    background: linear-gradient(
+      90deg,
+      hsl(var(--muted)) 25%,
+      hsl(var(--muted-foreground) / 0.1) 50%,
+      hsl(var(--muted)) 75%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-wave 1.5s ease-in-out infinite;
   }
 
   /* Custom scrollbar */
@@ -204,14 +293,40 @@
 
   /* Interactive states */
   .hover-lift {
-    @apply transition-transform duration-300 hover:-translate-y-1 hover:shadow-xl;
+    @apply transition-all duration-300 hover:-translate-y-1;
+    &:hover {
+      box-shadow: 
+        0 20px 40px -15px hsl(var(--primary) / 0.2),
+        0 10px 20px -10px rgba(0, 0, 0, 0.1);
+    }
   }
 
   .hover-scale {
     @apply transition-transform duration-200 hover:scale-105;
   }
 
+  .hover-glow {
+    @apply transition-all duration-300;
+    &:hover {
+      box-shadow: 0 0 30px hsl(var(--primary) / 0.3);
+    }
+  }
+
   .active-press {
     @apply active:scale-95 transition-transform;
+  }
+
+  /* Focus ring with glow */
+  .focus-glow:focus-visible {
+    outline: none;
+    box-shadow: 
+      0 0 0 2px hsl(var(--background)),
+      0 0 0 4px hsl(var(--primary)),
+      0 0 20px hsl(var(--primary) / 0.4);
+  }
+
+  /* Magnetic button effect placeholder */
+  .magnetic-hover {
+    @apply transition-transform duration-200;
   }
 }

@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Menu, X, LogOut, User, Settings, Moon, Sun, Sparkles, PanelLeft } from 'lucide-react';
+import { Menu, X, LogOut, User, Settings, Moon, Sun, Sparkles, PanelLeft, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,6 +22,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { NotificationCenter } from '@/components/ui/NotificationCenter';
+import { CommandPalette, useCommandPalette } from '@/components/ui/CommandPalette';
 
 export const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -30,6 +32,7 @@ export const Navbar = () => {
   const { playClick } = useAudio();
   const location = useLocation();
   const isMobile = useIsMobile();
+  const { open: commandOpen, setOpen: setCommandOpen } = useCommandPalette();
 
   const isAuthPage = ['/auth', '/forgot-password'].includes(location.pathname);
   const isLandingPage = location.pathname === '/';
@@ -87,6 +90,37 @@ export const Navbar = () => {
 
         {/* Desktop Menu */}
         <div className="hidden md:flex items-center gap-2">
+          {/* Command palette trigger */}
+          {user && (
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setCommandOpen(true)}
+                    className={cn(
+                      "gap-2 px-3",
+                      isLandingPage ? 'text-white hover:bg-white/20' : ''
+                    )}
+                  >
+                    <Search className="h-4 w-4" />
+                    <span className="text-xs text-muted-foreground hidden lg:inline">Search</span>
+                    <kbd className="pointer-events-none hidden h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium sm:flex">
+                      <span className="text-xs">⌘</span>K
+                    </kbd>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Quick Search (⌘K)</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          )}
+
+          {/* Notification Center */}
+          {user && <NotificationCenter />}
+
           {/* Show sidebar toggle when sidebar is hidden */}
           {user && sidebarHidden && (
             <TooltipProvider>
@@ -240,6 +274,9 @@ export const Navbar = () => {
           </div>
         </motion.div>
       )}
+
+      {/* Command Palette */}
+      {user && <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />}
     </motion.nav>
   );
 };
