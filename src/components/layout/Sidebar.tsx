@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard,
@@ -16,11 +16,14 @@ import {
   X,
   User,
   Settings,
+  LogOut,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/appStore';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from 'sonner';
 
 const navItems = [
   { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard' },
@@ -43,11 +46,23 @@ const bottomNavItems = [
 export const Sidebar = () => {
   const { sidebarOpen, setSidebarOpen, sidebarHidden, setSidebarHidden } = useAppStore();
   const location = useLocation();
+  const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const { signOut } = useAuth();
 
   const handleNavClick = () => {
     if (isMobile) {
       setSidebarOpen(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+      navigate('/auth');
+      toast.success('Signed out successfully');
+    } catch (error) {
+      toast.error('Failed to sign out');
     }
   };
 
@@ -155,9 +170,25 @@ export const Sidebar = () => {
             })}
           </div>
 
+          {/* Sign Out Button */}
+          <div className="px-3 pt-2 border-t border-border">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleSignOut}
+              className={cn(
+                "w-full text-destructive hover:text-destructive hover:bg-destructive/10",
+                sidebarOpen || isMobile ? "justify-start" : "justify-center"
+              )}
+            >
+              <LogOut className="h-4 w-4 flex-shrink-0" />
+              {(sidebarOpen || isMobile) && <span className="ml-2">Sign Out</span>}
+            </Button>
+          </div>
+
           {/* Collapse/Hide buttons - desktop only */}
           {!isMobile && (
-            <div className="px-3 pt-4 border-t border-border space-y-1">
+            <div className="px-3 pt-2 border-t border-border space-y-1">
               <Button
                 variant="ghost"
                 size="sm"
