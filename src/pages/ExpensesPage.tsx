@@ -10,10 +10,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { toast } from 'sonner';
-import { Plus, Trash2, Search, DollarSign, TrendingUp, TrendingDown } from 'lucide-react';
+import { Plus, Trash2, Search, DollarSign, TrendingUp, TrendingDown, Download, FileSpreadsheet, FileText } from 'lucide-react';
 import { ExpenseCategory, expenseCategoryColors } from '@/types';
 import { Database } from '@/integrations/supabase/types';
+import { MonthFilter } from '@/components/filters/MonthFilter';
+import { exportToCSV, exportToPDF } from '@/utils/exportUtils';
 
 type ExpenseRow = Database['public']['Tables']['expenses']['Row'];
 
@@ -25,6 +28,7 @@ export const ExpensesPage = () => {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<ExpenseCategory | 'all'>('all');
+  const [selectedMonth, setSelectedMonth] = useState<Date>(startOfMonth(new Date()));
   const [formData, setFormData] = useState({
     amount: '',
     category: 'other' as ExpenseCategory,
@@ -77,19 +81,20 @@ export const ExpensesPage = () => {
     onError: () => toast.error('Failed to delete expense'),
   });
 
-  const filteredExpenses = expenses.filter(exp => {
-    const matchesSearch = exp.description?.toLowerCase().includes(searchQuery.toLowerCase()) ?? true;
-    const matchesCategory = categoryFilter === 'all' || exp.category === categoryFilter;
-    return matchesSearch && matchesCategory;
-  });
-
-  const now = new Date();
-  const monthStart = startOfMonth(now);
-  const monthEnd = endOfMonth(now);
+  // Filter by selected month
+  const monthStart = startOfMonth(selectedMonth);
+  const monthEnd = endOfMonth(selectedMonth);
   
   const monthlyExpenses = expenses.filter(exp => {
     const date = new Date(exp.expense_date);
     return date >= monthStart && date <= monthEnd;
+  });
+
+  // Apply search and category filters to monthly expenses
+  const filteredExpenses = monthlyExpenses.filter(exp => {
+    const matchesSearch = exp.description?.toLowerCase().includes(searchQuery.toLowerCase()) ?? true;
+    const matchesCategory = categoryFilter === 'all' || exp.category === categoryFilter;
+    return matchesSearch && matchesCategory;
   });
 
   const totalMonthly = monthlyExpenses.reduce((sum, exp) => sum + Number(exp.amount), 0);
@@ -100,6 +105,26 @@ export const ExpensesPage = () => {
     total: monthlyExpenses.filter(exp => exp.category === cat).reduce((sum, exp) => sum + Number(exp.amount), 0),
   })).filter(c => c.total > 0).sort((a, b) => b.total - a.total);
 
+  const monthLabel = format(selectedMonth, 'MMMM yyyy');
+
+  const handleExportCSV = () => {
+    if (monthlyExpenses.length === 0) {
+      toast.error('No expenses to export for this month');
+      return;
+    }
+    exportToCSV(monthlyExpenses, monthLabel);
+    toast.success('CSV downloaded!');
+  };
+
+  const handleExportPDF = () => {
+    if (monthlyExpenses.length === 0) {
+      toast.error('No expenses to export for this month');
+      return;
+    }
+    exportToPDF(monthlyExpenses, monthLabel);
+    toast.success('PDF generated!');
+  };
+
   return (
     <div className="space-y-4 sm:space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -107,59 +132,84 @@ export const ExpensesPage = () => {
           <h1 className="text-2xl sm:text-3xl font-bold">Expenses</h1>
           <p className="text-sm sm:text-base text-muted-foreground">Track your spending</p>
         </div>
-        <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-          <DialogTrigger asChild>
-            <Button className="gap-2 w-full sm:w-auto">
-              <Plus className="h-4 w-4" /> Add Expense
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="glass-card border-white/20 max-w-lg mx-4 sm:mx-auto">
-            <DialogHeader>
-              <DialogTitle>Add Expense</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4 mt-4">
-              <div>
-                <Label>Amount (₹)</Label>
-                <Input
-                  type="number"
-                  value={formData.amount}
-                  onChange={e => setFormData({ ...formData, amount: e.target.value })}
-                  placeholder="0.00"
-                />
-              </div>
-              <div>
-                <Label>Category</Label>
-                <Select value={formData.category} onValueChange={(v: ExpenseCategory) => setFormData({ ...formData, category: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {expenseCategories.map(cat => (
-                      <SelectItem key={cat} value={cat} className="capitalize">{cat}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>Description (optional)</Label>
-                <Input
-                  value={formData.description}
-                  onChange={e => setFormData({ ...formData, description: e.target.value })}
-                  placeholder="What was this for?"
-                />
-              </div>
-              <div>
-                <Label>Date</Label>
-                <Input
-                  type="date"
-                  value={formData.expense_date}
-                  onChange={e => setFormData({ ...formData, expense_date: e.target.value })}
-                />
-              </div>
-              <Button onClick={() => addExpense.mutate()} disabled={!formData.amount} className="w-full">
-                Add Expense
+        <div className="flex flex-wrap items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-2">
+                <Download className="h-4 w-4" />
+                Export
               </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleExportCSV} className="gap-2">
+                <FileSpreadsheet className="h-4 w-4" />
+                Download Excel (CSV)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleExportPDF} className="gap-2">
+                <FileText className="h-4 w-4" />
+                Download PDF
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+            <DialogTrigger asChild>
+              <Button className="gap-2">
+                <Plus className="h-4 w-4" /> Add Expense
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="glass-card border-white/20 max-w-lg mx-4 sm:mx-auto">
+              <DialogHeader>
+                <DialogTitle>Add Expense</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4 mt-4">
+                <div>
+                  <Label>Amount (₹)</Label>
+                  <Input
+                    type="number"
+                    value={formData.amount}
+                    onChange={e => setFormData({ ...formData, amount: e.target.value })}
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
+                  <Label>Category</Label>
+                  <Select value={formData.category} onValueChange={(v: ExpenseCategory) => setFormData({ ...formData, category: v })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {expenseCategories.map(cat => (
+                        <SelectItem key={cat} value={cat} className="capitalize">{cat}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Description (optional)</Label>
+                  <Input
+                    value={formData.description}
+                    onChange={e => setFormData({ ...formData, description: e.target.value })}
+                    placeholder="What was this for?"
+                  />
+                </div>
+                <div>
+                  <Label>Date</Label>
+                  <Input
+                    type="date"
+                    value={formData.expense_date}
+                    onChange={e => setFormData({ ...formData, expense_date: e.target.value })}
+                  />
+                </div>
+                <Button onClick={() => addExpense.mutate()} disabled={!formData.amount} className="w-full">
+                  Add Expense
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
+
+      {/* Month Filter */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <MonthFilter selectedMonth={selectedMonth} onMonthChange={setSelectedMonth} />
       </div>
 
       {/* Stats */}
@@ -170,7 +220,7 @@ export const ExpensesPage = () => {
           </div>
           <div className="min-w-0">
             <p className="text-lg sm:text-2xl font-bold truncate">₹{totalMonthly.toLocaleString()}</p>
-            <p className="text-xs sm:text-sm text-muted-foreground">This Month</p>
+            <p className="text-xs sm:text-sm text-muted-foreground">{monthLabel}</p>
           </div>
         </GlassCard>
 
@@ -198,7 +248,7 @@ export const ExpensesPage = () => {
       {/* Category Breakdown */}
       {categoryTotals.length > 0 && (
         <GlassCard className="p-3 sm:p-4">
-          <h3 className="font-semibold mb-3 sm:mb-4 text-sm sm:text-base">Monthly Breakdown</h3>
+          <h3 className="font-semibold mb-3 sm:mb-4 text-sm sm:text-base">{monthLabel} Breakdown</h3>
           <div className="space-y-2 sm:space-y-3">
             {categoryTotals.map(({ category, total }) => (
               <div key={category} className="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm">
@@ -241,7 +291,11 @@ export const ExpensesPage = () => {
         <div className="text-center py-8 sm:py-12">Loading expenses...</div>
       ) : filteredExpenses.length === 0 ? (
         <GlassCard className="text-center py-8 sm:py-12">
-          <p className="text-muted-foreground text-sm sm:text-base">No expenses found. Add one to start tracking!</p>
+          <p className="text-muted-foreground text-sm sm:text-base">
+            {monthlyExpenses.length === 0 
+              ? `No expenses found for ${monthLabel}. Add one to start tracking!`
+              : 'No matching expenses found.'}
+          </p>
         </GlassCard>
       ) : (
         <div className="space-y-2 sm:space-y-3">

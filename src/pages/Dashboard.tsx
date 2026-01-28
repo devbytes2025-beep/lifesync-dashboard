@@ -16,6 +16,7 @@ import { Progress } from '@/components/ui/progress';
 import { XPProgressCard } from '@/components/gamification/XPProgressCard';
 import { BadgesDisplay } from '@/components/gamification/BadgesDisplay';
 import { AffirmationCard } from '@/components/gamification/AffirmationCard';
+import { BrokenStreaksSection } from '@/components/dashboard/BrokenStreaksSection';
 
 export const Dashboard = () => {
   const { profile } = useAuth();
@@ -538,6 +539,9 @@ export const Dashboard = () => {
             </GlassCard>
           </motion.div>
         </motion.div>
+
+        {/* Broken Streaks Section */}
+        <BrokenStreaksSection />
 
         {/* Badges Section */}
         <BadgesDisplay maxDisplay={12} />

@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { format } from 'date-fns';
+import { format, isWithinInterval, startOfDay, endOfDay } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { GlassCard } from '@/components/ui/GlassCard';
@@ -12,8 +12,9 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { SignedImage } from '@/components/ui/SignedImage';
 import { toast } from 'sonner';
-import { Plus, BookOpen, Calendar, Trash2, Search, Eye, Edit, Image, X } from 'lucide-react';
+import { Plus, BookOpen, Calendar, Trash2, Search, Eye, Edit, Image, X, Filter } from 'lucide-react';
 import { Database } from '@/integrations/supabase/types';
+import { DateRangeFilter } from '@/components/filters/DateRangeFilter';
 
 type DiaryEntryRow = Database['public']['Tables']['diary_entries']['Row'];
 type DiaryImageRow = Database['public']['Tables']['diary_images']['Row'];
@@ -28,6 +29,9 @@ export const DiaryPage = () => {
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState<DiaryEntryRow | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [filterStartDate, setFilterStartDate] = useState<Date | undefined>(undefined);
+  const [filterEndDate, setFilterEndDate] = useState<Date | undefined>(undefined);
+  const [showFilters, setShowFilters] = useState(false);
   const [formData, setFormData] = useState({
     subject: '',
     content: '',
@@ -219,10 +223,27 @@ export const DiaryPage = () => {
     setIsEditOpen(true);
   };
 
-  const filteredEntries = entries.filter(entry =>
-    entry.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    entry.content.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredEntries = entries.filter(entry => {
+    const matchesSearch = entry.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      entry.content.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    // Date range filter
+    if (filterStartDate || filterEndDate) {
+      const entryDate = new Date(entry.entry_date);
+      if (filterStartDate && filterEndDate) {
+        return matchesSearch && isWithinInterval(entryDate, {
+          start: startOfDay(filterStartDate),
+          end: endOfDay(filterEndDate)
+        });
+      } else if (filterStartDate) {
+        return matchesSearch && entryDate >= startOfDay(filterStartDate);
+      } else if (filterEndDate) {
+        return matchesSearch && entryDate <= endOfDay(filterEndDate);
+      }
+    }
+    
+    return matchesSearch;
+  });
 
   const groupedEntries = filteredEntries.reduce((acc, entry) => {
     const month = format(new Date(entry.entry_date), 'MMMM yyyy');
@@ -361,15 +382,41 @@ export const DiaryPage = () => {
         </GlassCard>
       </div>
 
-      {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
-          value={searchQuery}
-          onChange={e => setSearchQuery(e.target.value)}
-          placeholder="Search your diary..."
-          className="pl-10"
-        />
+      {/* Search and Filters */}
+      <div className="space-y-3">
+        <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              placeholder="Search your diary..."
+              className="pl-10"
+            />
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowFilters(!showFilters)}
+            className={showFilters ? 'bg-primary/10' : ''}
+          >
+            <Filter className="h-4 w-4 mr-2" />
+            Date Filter
+          </Button>
+        </div>
+        
+        {showFilters && (
+          <DateRangeFilter
+            startDate={filterStartDate}
+            endDate={filterEndDate}
+            onStartDateChange={setFilterStartDate}
+            onEndDateChange={setFilterEndDate}
+            onClear={() => {
+              setFilterStartDate(undefined);
+              setFilterEndDate(undefined);
+            }}
+          />
+        )}
       </div>
 
       {/* Entries */}
