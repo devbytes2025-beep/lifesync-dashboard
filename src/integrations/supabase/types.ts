@@ -453,6 +453,41 @@ export type Database = {
         }
         Relationships: []
       }
+      streak_break_explanations: {
+        Row: {
+          break_date: string
+          created_at: string
+          explanation: string
+          id: string
+          task_id: string
+          user_id: string
+        }
+        Insert: {
+          break_date: string
+          created_at?: string
+          explanation: string
+          id?: string
+          task_id: string
+          user_id: string
+        }
+        Update: {
+          break_date?: string
+          created_at?: string
+          explanation?: string
+          id?: string
+          task_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "streak_break_explanations_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       task_completions: {
         Row: {
           completed_date: string
