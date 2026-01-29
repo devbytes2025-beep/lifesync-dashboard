@@ -9,8 +9,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
-import { Plus, Search, Trash2, Calendar } from 'lucide-react';
+import { Plus, Search, Trash2, Calendar, Eye } from 'lucide-react';
 import { Database } from '@/integrations/supabase/types';
+import { TodoPreviewModal } from '@/components/modals/TodoPreviewModal';
 
 type TodoRow = Database['public']['Tables']['todos']['Row'];
 
@@ -21,6 +22,7 @@ export const TodosPage = () => {
   const [dueDate, setDueDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'pending' | 'completed'>('all');
+  const [previewTodo, setPreviewTodo] = useState<TodoRow | null>(null);
 
   const { data: todos = [], isLoading } = useQuery({
     queryKey: ['todos'],
@@ -101,7 +103,7 @@ export const TodosPage = () => {
           <p className="text-xs sm:text-sm text-muted-foreground">Pending</p>
         </GlassCard>
         <GlassCard className="p-3 sm:p-4">
-          <p className="text-xl sm:text-2xl font-bold text-green-500">{completedCount}</p>
+          <p className="text-xl sm:text-2xl font-bold text-success">{completedCount}</p>
           <p className="text-xs sm:text-sm text-muted-foreground">Completed</p>
         </GlassCard>
       </div>
@@ -179,10 +181,16 @@ export const TodosPage = () => {
                     onCheckedChange={(checked) => toggleTodo.mutate({ id: todo.id, isCompleted: checked as boolean })}
                     className="flex-shrink-0"
                   />
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-sm sm:text-base ${todo.is_completed ? 'line-through text-muted-foreground' : ''} truncate`}>
-                      {todo.text}
-                    </p>
+                  <div 
+                    className="flex-1 min-w-0 cursor-pointer group"
+                    onClick={() => setPreviewTodo(todo)}
+                  >
+                    <div className="flex items-center gap-2">
+                      <p className={`text-sm sm:text-base ${todo.is_completed ? 'line-through text-muted-foreground' : ''} truncate flex-1`}>
+                        {todo.text}
+                      </p>
+                      <Eye className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+                    </div>
                     <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5 sm:mt-1">
                       <Calendar className="h-3 w-3" />
                       {format(new Date(todo.due_date), 'MMM d, yyyy')}
@@ -202,6 +210,13 @@ export const TodosPage = () => {
           </AnimatePresence>
         </div>
       )}
+
+      {/* Todo Preview Modal */}
+      <TodoPreviewModal
+        open={!!previewTodo}
+        onClose={() => setPreviewTodo(null)}
+        todo={previewTodo}
+      />
     </div>
   );
 };

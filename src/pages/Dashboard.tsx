@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
@@ -7,7 +8,7 @@ import { useDashboardData } from '@/hooks/useDashboardData';
 import { PageTransition, staggerContainer, staggerItem } from '@/components/ui/PageTransition';
 import { 
   CheckCircle, ListTodo, DollarSign, TrendingUp, Flame, 
-  Target, Calendar, BookOpen, Trophy, ArrowRight, Zap
+  Target, Calendar, BookOpen, Trophy, ArrowRight, Zap, BarChart3
 } from 'lucide-react';
 import { moodEmojis } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -17,8 +18,10 @@ import { XPProgressCard } from '@/components/gamification/XPProgressCard';
 import { BadgesDisplay } from '@/components/gamification/BadgesDisplay';
 import { AffirmationCard } from '@/components/gamification/AffirmationCard';
 import { BrokenStreaksSection } from '@/components/dashboard/BrokenStreaksSection';
+import { ProgressReportModal } from '@/components/reports/ProgressReportModal';
 
 export const Dashboard = () => {
+  const [showProgressReport, setShowProgressReport] = useState(false);
   const { profile } = useAuth();
   const { tasks, todos, expenses, mood, challenges, diary, isLoading } = useDashboardData();
   const now = new Date();
@@ -543,8 +546,39 @@ export const Dashboard = () => {
         {/* Broken Streaks Section */}
         <BrokenStreaksSection />
 
+        {/* Progress Report Button */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.7 }}
+        >
+          <GlassCard className="p-4 hover:shadow-xl transition-all duration-300">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-primary/10">
+                  <BarChart3 className="h-5 w-5 text-primary" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-sm sm:text-base">Progress Report</h3>
+                  <p className="text-xs text-muted-foreground">View weekly/monthly summary of your progress</p>
+                </div>
+              </div>
+              <Button onClick={() => setShowProgressReport(true)} className="gap-2 w-full sm:w-auto">
+                <TrendingUp className="h-4 w-4" />
+                View Report
+              </Button>
+            </div>
+          </GlassCard>
+        </motion.div>
+
         {/* Badges Section */}
         <BadgesDisplay maxDisplay={12} />
+
+        {/* Progress Report Modal */}
+        <ProgressReportModal 
+          open={showProgressReport} 
+          onClose={() => setShowProgressReport(false)} 
+        />
       </div>
     </PageTransition>
   );
