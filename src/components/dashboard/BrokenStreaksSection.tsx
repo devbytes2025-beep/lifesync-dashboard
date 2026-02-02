@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { format } from 'date-fns';
+import { format, parseISO, isValid } from 'date-fns';
 import { AlertTriangle, Flame, Calendar, ArrowRight, MessageSquare, Plus } from 'lucide-react';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,24 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+
+// Safe date formatter
+const safeFormatDate = (dateString: string, formatStr: string): string => {
+  try {
+    const date = parseISO(dateString);
+    if (isValid(date)) {
+      return format(date, formatStr);
+    }
+    // Fallback to Date constructor
+    const fallbackDate = new Date(dateString);
+    if (isValid(fallbackDate)) {
+      return format(fallbackDate, formatStr);
+    }
+    return 'Invalid date';
+  } catch {
+    return 'Invalid date';
+  }
+};
 
 export const BrokenStreaksSection = () => {
   const { data: brokenStreaks = [], isLoading } = useBrokenStreaks();
@@ -103,12 +121,12 @@ export const BrokenStreaksSection = () => {
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         <Calendar className="h-3 w-3 flex-shrink-0" />
                         <span>
-                          Broke on {format(new Date(streak.breakDate), 'MMM d, yyyy')}
+                          Broke on {safeFormatDate(streak.breakDate, 'MMM d, yyyy')}
                         </span>
                       </div>
                       <p className="text-xs text-muted-foreground mt-1">
                         Lost a {streak.previousStreak}-day streak. Last completed on{' '}
-                        {format(new Date(streak.lastCompletedDate), 'MMM d')}
+                        {safeFormatDate(streak.lastCompletedDate, 'MMM d')}
                       </p>
                       
                       {/* Explanation section */}

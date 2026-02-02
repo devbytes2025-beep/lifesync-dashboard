@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { format, subDays, parseISO, differenceInDays } from 'date-fns';
+import { format, subDays, differenceInDays, isValid, parseISO } from 'date-fns';
 
 interface BrokenStreak {
   taskId: string;
@@ -10,6 +10,25 @@ interface BrokenStreak {
   lastCompletedDate: string;
   previousStreak: number;
 }
+
+// Safe date parser that handles various formats
+const safeParseDate = (dateString: string | null | undefined): Date | null => {
+  if (!dateString) return null;
+  
+  try {
+    // Try parsing as ISO first
+    let date = parseISO(dateString);
+    if (isValid(date)) return date;
+    
+    // Fallback to Date constructor
+    date = new Date(dateString);
+    if (isValid(date)) return date;
+    
+    return null;
+  } catch {
+    return null;
+  }
+};
 
 export const useBrokenStreaks = () => {
   const { user } = useAuth();
@@ -30,13 +49,16 @@ export const useBrokenStreaks = () => {
 
       const brokenStreaks: BrokenStreak[] = [];
       const today = new Date();
-      const yesterday = subDays(today, 1);
 
       for (const task of tasks || []) {
         // If task has a best_streak > current streak AND last_completed is more than 1 day ago
         // That means streak was broken
         if (task.last_completed_at && task.best_streak && task.best_streak > (task.streak_count || 0)) {
-          const lastCompleted = new Date(task.last_completed_at);
+          const lastCompleted = safeParseDate(task.last_completed_at);
+          
+          // Skip if we couldn't parse the date
+          if (!lastCompleted) continue;
+          
           const daysSinceLastComplete = differenceInDays(today, lastCompleted);
           
           // If last completed more than 1 day ago and we had a streak before
