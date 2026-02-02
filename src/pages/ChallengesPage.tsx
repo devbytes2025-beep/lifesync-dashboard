@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { format, addDays, eachDayOfInterval, isSameDay } from 'date-fns';
+import { format, addDays, eachDayOfInterval, isSameDay, parseISO, isValid } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useAudio } from '@/hooks/useAudio';
@@ -15,8 +15,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import { Celebration, MiniCelebration } from '@/components/ui/Celebration';
+import { ChallengePreviewModal } from '@/components/challenges/ChallengePreviewModal';
 import { toast } from 'sonner';
-import { Plus, Trophy, Target, CheckCircle, XCircle, Flame, Shield } from 'lucide-react';
+import { Plus, Trophy, Target, CheckCircle, XCircle, Flame, Shield, Eye, RotateCcw } from 'lucide-react';
 import { ChallengeDuration, ChallengeStatus } from '@/types';
 import { Database } from '@/integrations/supabase/types';
 
@@ -41,6 +42,14 @@ const durationDays: Record<ChallengeDuration, number> = {
   'mood': 0,
 };
 
+const safeFormatDate = (dateString: string | null | undefined, formatStr: string): string => {
+  if (!dateString) return 'Unknown';
+  const parsed = parseISO(dateString);
+  if (isValid(parsed)) return format(parsed, formatStr);
+  const fallback = new Date(dateString);
+  return isValid(fallback) ? format(fallback, formatStr) : 'Unknown';
+};
+
 export const ChallengesPage = () => {
   const { user } = useAuth();
   const { playClick, playSuccess } = useAudio();
@@ -48,6 +57,7 @@ export const ChallengesPage = () => {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
   const [showMiniCelebration, setShowMiniCelebration] = useState(false);
+  const [selectedChallenge, setSelectedChallenge] = useState<ChallengeRow | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -354,13 +364,21 @@ export const ChallengesPage = () => {
                     >
                       <GlassCard className="p-3 sm:p-4">
                         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-4 mb-3 sm:mb-4">
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <h3 className="text-base sm:text-lg font-semibold truncate">{challenge.name}</h3>
                             {challenge.description && (
                               <p className="text-xs sm:text-sm text-muted-foreground mt-1 line-clamp-2">{challenge.description}</p>
                             )}
                           </div>
                           <div className="flex items-center gap-2 flex-shrink-0">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-8 w-8 p-0"
+                              onClick={() => setSelectedChallenge(challenge)}
+                            >
+                              <Eye className="h-4 w-4" />
+                            </Button>
                             <span className="px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm bg-primary/10 text-primary flex items-center gap-1">
                               <Shield className="h-3 w-3" />
                               {rescuesAllowed - rescuesUsed}
@@ -466,12 +484,16 @@ export const ChallengesPage = () => {
           ) : (
             <div className="space-y-2 sm:space-y-3">
               {completedChallenges.map(challenge => (
-                <GlassCard key={challenge.id} className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4">
+                <GlassCard 
+                  key={challenge.id} 
+                  className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4 cursor-pointer hover:bg-muted/50 transition-colors"
+                  onClick={() => setSelectedChallenge(challenge)}
+                >
                   <CheckCircle className="h-5 w-5 sm:h-6 sm:w-6 text-green-500 flex-shrink-0" />
                   <div className="flex-1 min-w-0">
                     <h4 className="font-semibold text-sm sm:text-base truncate">{challenge.name}</h4>
                     <p className="text-xs sm:text-sm text-muted-foreground">
-                      {challenge.duration.replace('_', ' ')} • Completed
+                      {challenge.duration.replace('_', ' ')} • Completed on {safeFormatDate(challenge.updated_at, 'MMM d, yyyy')}
                     </p>
                   </div>
                   <Trophy className="h-5 w-5 sm:h-6 sm:w-6 text-yellow-500 flex-shrink-0" />
@@ -481,7 +503,7 @@ export const ChallengesPage = () => {
           )}
         </TabsContent>
 
-        <TabsContent value="records" className="mt-4">
+        <TabsContent value="records" className="mt-4 space-y-4">
           <GlassCard className="p-4">
             <h3 className="font-semibold mb-4 text-sm sm:text-base">Your Records</h3>
             <div className="space-y-3 sm:space-y-4">
@@ -507,8 +529,90 @@ export const ChallengesPage = () => {
               </div>
             </div>
           </GlassCard>
+
+          {/* Detailed Records with Challenge Names */}
+          {completedChallenges.length > 0 && (
+            <GlassCard className="p-4">
+              <h3 className="font-semibold mb-3 text-sm sm:text-base flex items-center gap-2">
+                <Trophy className="h-4 w-4 text-green-500" />
+                Completed Challenges
+              </h3>
+              <div className="space-y-2">
+                {completedChallenges.map(challenge => (
+                  <div 
+                    key={challenge.id} 
+                    className="flex items-center gap-2 p-2 rounded-lg bg-green-500/10 cursor-pointer hover:bg-green-500/20 transition-colors"
+                    onClick={() => setSelectedChallenge(challenge)}
+                  >
+                    <CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0" />
+                    <span className="text-sm truncate flex-1">{challenge.name}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {safeFormatDate(challenge.updated_at, 'MMM d')}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </GlassCard>
+          )}
+
+          {failedChallenges.length > 0 && (
+            <GlassCard className="p-4">
+              <h3 className="font-semibold mb-3 text-sm sm:text-base flex items-center gap-2">
+                <XCircle className="h-4 w-4 text-red-500" />
+                Failed Challenges
+              </h3>
+              <div className="space-y-2">
+                {failedChallenges.map(challenge => (
+                  <div 
+                    key={challenge.id} 
+                    className="flex items-center justify-between gap-2 p-2 rounded-lg bg-red-500/10 cursor-pointer hover:bg-red-500/20 transition-colors"
+                    onClick={() => setSelectedChallenge(challenge)}
+                  >
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <XCircle className="h-4 w-4 text-red-500 flex-shrink-0" />
+                      <span className="text-sm truncate">{challenge.name}</span>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 text-xs gap-1"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setFormData({ 
+                          name: challenge.name, 
+                          description: challenge.description || '', 
+                          duration: challenge.duration as ChallengeDuration 
+                        });
+                        setIsCreateOpen(true);
+                      }}
+                    >
+                      <RotateCcw className="h-3 w-3" /> Restart
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </GlassCard>
+          )}
         </TabsContent>
       </Tabs>
+
+      {/* Challenge Preview Modal */}
+      <ChallengePreviewModal
+        challenge={selectedChallenge}
+        open={!!selectedChallenge}
+        onOpenChange={(open) => !open && setSelectedChallenge(null)}
+        markedDays={selectedChallenge ? getChallengeMarks(selectedChallenge.id).length : 0}
+        totalDays={selectedChallenge ? durationDays[selectedChallenge.duration as ChallengeDuration] : 0}
+        missedDays={selectedChallenge ? getMissedDays(selectedChallenge) : 0}
+        onRestart={selectedChallenge?.status === 'failed' ? () => {
+          setFormData({ 
+            name: selectedChallenge.name, 
+            description: selectedChallenge.description || '', 
+            duration: selectedChallenge.duration as ChallengeDuration 
+          });
+          setIsCreateOpen(true);
+        } : undefined}
+      />
     </div>
   );
 };
