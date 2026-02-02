@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { MonthEventsSummary } from '@/components/calendar/MonthEventsSummary';
 import { ChevronLeft, ChevronRight, CheckCircle, XCircle, Minus } from 'lucide-react';
 import { Database } from '@/integrations/supabase/types';
 import { moodEmojis, MoodType } from '@/types';
@@ -14,6 +15,9 @@ import { moodEmojis, MoodType } from '@/types';
 type TaskCompletionRow = Database['public']['Tables']['task_completions']['Row'];
 type TaskRow = Database['public']['Tables']['tasks']['Row'];
 type MoodRow = Database['public']['Tables']['moods']['Row'];
+type TodoRow = Database['public']['Tables']['todos']['Row'];
+type ChallengeRow = Database['public']['Tables']['challenges']['Row'];
+type DiaryEntryRow = Database['public']['Tables']['diary_entries']['Row'];
 
 export const CalendarPage = () => {
   const { user } = useAuth();
@@ -58,6 +62,46 @@ export const CalendarPage = () => {
         .lte('mood_date', format(monthEnd, 'yyyy-MM-dd'));
       if (error) throw error;
       return data as MoodRow[];
+    },
+    enabled: !!user,
+  });
+
+  const { data: todos = [] } = useQuery({
+    queryKey: ['todos', format(currentMonth, 'yyyy-MM')],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('todos')
+        .select('*')
+        .gte('due_date', format(monthStart, 'yyyy-MM-dd'))
+        .lte('due_date', format(monthEnd, 'yyyy-MM-dd'));
+      if (error) throw error;
+      return data as TodoRow[];
+    },
+    enabled: !!user,
+  });
+
+  const { data: challenges = [] } = useQuery({
+    queryKey: ['challenges-calendar', format(currentMonth, 'yyyy-MM')],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('challenges')
+        .select('*');
+      if (error) throw error;
+      return data as ChallengeRow[];
+    },
+    enabled: !!user,
+  });
+
+  const { data: diaryEntries = [] } = useQuery({
+    queryKey: ['diary-calendar', format(currentMonth, 'yyyy-MM')],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('diary_entries')
+        .select('*')
+        .gte('entry_date', format(monthStart, 'yyyy-MM-dd'))
+        .lte('entry_date', format(monthEnd, 'yyyy-MM-dd'));
+      if (error) throw error;
+      return data as DiaryEntryRow[];
     },
     enabled: !!user,
   });
@@ -188,6 +232,15 @@ export const CalendarPage = () => {
           </div>
         </div>
       </GlassCard>
+
+      {/* Month Events Summary */}
+      <MonthEventsSummary
+        todos={todos}
+        challenges={challenges}
+        diaryEntries={diaryEntries}
+        moods={moods}
+        monthLabel={format(currentMonth, 'MMMM yyyy')}
+      />
 
       {/* Day Details Modal */}
       <Dialog open={!!selectedDate} onOpenChange={() => setSelectedDate(null)}>
