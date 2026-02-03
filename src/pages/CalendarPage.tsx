@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, addMonths, subMonths } from 'date-fns';
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, addMonths, subMonths, parseISO, isAfter, startOfDay } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { MonthEventsSummary } from '@/components/calendar/MonthEventsSummary';
+import { ImportantDays } from '@/components/calendar/ImportantDays';
+import { CalendarTaskModal } from '@/components/calendar/CalendarTaskModal';
 import { ChevronLeft, ChevronRight, CheckCircle, XCircle, Minus } from 'lucide-react';
 import { Database } from '@/integrations/supabase/types';
 import { moodEmojis, MoodType } from '@/types';
@@ -111,8 +112,14 @@ export const CalendarPage = () => {
     const dayCompletions = completions.filter(c => c.completed_date === dateStr);
     const dayMood = moods.find(m => m.mood_date === dateStr);
     
+    // Get tasks that existed on this date (created before or on this date)
+    const tasksOnDate = tasks.filter(task => {
+      const taskStartDate = parseISO(task.start_date);
+      return !isAfter(startOfDay(taskStartDate), startOfDay(date));
+    });
+    
     const completedCount = dayCompletions.length;
-    const totalTasks = tasks.length;
+    const totalTasks = tasksOnDate.length;
     
     let status: 'complete' | 'partial' | 'missed' | 'none' = 'none';
     if (totalTasks > 0 && date <= new Date()) {
@@ -233,6 +240,9 @@ export const CalendarPage = () => {
         </div>
       </GlassCard>
 
+      {/* Important Days */}
+      <ImportantDays currentMonth={currentMonth} />
+
       {/* Month Events Summary */}
       <MonthEventsSummary
         todos={todos}
@@ -242,54 +252,14 @@ export const CalendarPage = () => {
         monthLabel={format(currentMonth, 'MMMM yyyy')}
       />
 
-      {/* Day Details Modal */}
-      <Dialog open={!!selectedDate} onOpenChange={() => setSelectedDate(null)}>
-        <DialogContent className="glass-card border-white/20 max-w-lg mx-4 sm:mx-auto max-h-[80vh] overflow-y-auto">
-          {selectedDate && (
-            <>
-              <DialogHeader>
-                <DialogTitle className="text-sm sm:text-base">{format(selectedDate, 'EEEE, MMMM d, yyyy')}</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4 mt-4">
-                {selectedDetails.mood && (
-                  <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50">
-                    <span className="text-2xl sm:text-3xl">{moodEmojis[selectedDetails.mood.mood as MoodType]?.emoji}</span>
-                    <div>
-                      <p className="font-medium text-sm sm:text-base">Mood</p>
-                      <p className="text-xs sm:text-sm text-muted-foreground capitalize">{selectedDetails.mood.mood}</p>
-                    </div>
-                  </div>
-                )}
-
-                <div>
-                  <h4 className="font-medium mb-2 text-sm sm:text-base">Tasks ({selectedDetails.tasks.filter(t => t.completed).length}/{selectedDetails.tasks.length})</h4>
-                  {selectedDetails.tasks.length === 0 ? (
-                    <p className="text-xs sm:text-sm text-muted-foreground">No tasks for this day</p>
-                  ) : (
-                    <div className="space-y-2">
-                      {selectedDetails.tasks.map(task => (
-                        <div key={task.id} className="flex items-center gap-3 p-2 rounded-lg bg-muted/30">
-                          {task.completed ? (
-                            <CheckCircle className="h-4 w-4 sm:h-5 sm:w-5 text-green-500 flex-shrink-0" />
-                          ) : (
-                            <XCircle className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground flex-shrink-0" />
-                          )}
-                          <div className="flex-1 min-w-0">
-                            <p className={`text-sm ${task.completed ? '' : 'text-muted-foreground'} truncate`}>{task.name}</p>
-                            {task.completion && (
-                              <p className="text-xs text-muted-foreground truncate">{task.completion.remarks}</p>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+      {/* Day Details Modal with Task Marking */}
+      <CalendarTaskModal
+        open={!!selectedDate}
+        onClose={() => setSelectedDate(null)}
+        selectedDate={selectedDate}
+        tasks={selectedDetails.tasks}
+        mood={selectedDetails.mood}
+      />
     </div>
   );
 };
