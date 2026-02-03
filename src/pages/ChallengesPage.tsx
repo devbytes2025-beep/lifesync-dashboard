@@ -115,6 +115,12 @@ export const ChallengesPage = () => {
 
   const markDay = useMutation({
     mutationFn: async ({ challengeId, date }: { challengeId: string; date: Date }) => {
+      // Only allow marking today
+      const today = new Date();
+      if (!isSameDay(date, today)) {
+        throw new Error('Can only mark today');
+      }
+      
       const { error } = await supabase.from('challenge_daily_marks').insert({
         challenge_id: challengeId,
         user_id: user!.id,
@@ -128,11 +134,17 @@ export const ChallengesPage = () => {
       playSuccess();
       toast.success('Day marked! 🎉');
     },
-    onError: () => toast.error('Failed to mark day'),
+    onError: (error: Error) => toast.error(error.message || 'Failed to mark day'),
   });
 
   const unmarkDay = useMutation({
     mutationFn: async ({ challengeId, date }: { challengeId: string; date: Date }) => {
+      // Only allow unmarking today
+      const today = new Date();
+      if (!isSameDay(date, today)) {
+        throw new Error('Can only unmark today');
+      }
+      
       const { error } = await supabase
         .from('challenge_daily_marks')
         .delete()
@@ -144,7 +156,7 @@ export const ChallengesPage = () => {
       queryClient.invalidateQueries({ queryKey: ['challenge_daily_marks'] });
       toast.success('Mark removed');
     },
-    onError: () => toast.error('Failed to remove mark'),
+    onError: (error: Error) => toast.error(error.message || 'Failed to remove mark'),
   });
 
   const useRescue = useMutation({
@@ -207,6 +219,7 @@ export const ChallengesPage = () => {
     let missed = 0;
     for (const day of days) {
       if (day > today) continue;
+      if (isSameDay(day, today)) continue; // Don't count today as missed
       const isMarked = marks.some(m => isSameDay(new Date(m.mark_date), day));
       if (!isMarked) missed++;
     }
@@ -217,6 +230,14 @@ export const ChallengesPage = () => {
     const rescuesUsed = challenge.rescues_used || 0;
     const rescuesAllowed = challenge.rescues_allowed || 1;
     return rescuesUsed < rescuesAllowed && getMissedDays(challenge) > 0;
+  };
+
+  // Check if challenge should be marked as failed (missed more days than allowed rescues)
+  const shouldFailChallenge = (challenge: ChallengeRow) => {
+    const missedDays = getMissedDays(challenge);
+    const rescuesUsed = challenge.rescues_used || 0;
+    const rescuesAllowed = challenge.rescues_allowed || 1;
+    return missedDays > rescuesAllowed - rescuesUsed;
   };
 
   const isChallengeComplete = (challenge: ChallengeRow) => {
@@ -396,19 +417,25 @@ export const ChallengesPage = () => {
 
                         {/* Daily Marks Calendar */}
                         <div className="mb-3 sm:mb-4">
-                          <Label className="mb-2 block text-xs sm:text-sm">Daily Progress</Label>
+                          <Label className="mb-2 block text-xs sm:text-sm">Daily Progress (click today to mark/unmark)</Label>
                           <div className="flex flex-wrap gap-1.5 sm:gap-2">
                             {getChallengeDays(challenge).map((day, idx) => {
                               const isMarked = isDateMarked(challenge.id, day);
-                              const isToday = isSameDay(day, new Date());
-                              const isPast = day < new Date() && !isToday;
+                              const isTodayDate = isSameDay(day, new Date());
+                              const isPast = day < new Date() && !isTodayDate;
                               const isFuture = day > new Date();
+                              const canInteract = isTodayDate; // Only today can be toggled
                               
                               return (
                                 <button
                                   key={idx}
                                   onClick={() => {
-                                    if (isFuture) return;
+                                    if (!canInteract) {
+                                      if (isPast) {
+                                        toast.error('Cannot change past days. Use rescue if needed.');
+                                      }
+                                      return;
+                                    }
                                     if (isMarked) {
                                       unmarkDay.mutate({ challengeId: challenge.id, date: day });
                                     } else {
@@ -421,10 +448,10 @@ export const ChallengesPage = () => {
                                       ? 'bg-green-500 text-white' 
                                       : isPast && !isMarked
                                         ? 'bg-red-500/20 text-red-500'
-                                        : isToday
+                                        : isTodayDate
                                           ? 'bg-primary/20 text-primary ring-2 ring-primary'
                                           : 'bg-muted text-muted-foreground'
-                                  } ${!isFuture ? 'hover:scale-110 cursor-pointer' : 'opacity-50'}`}
+                                  } ${canInteract ? 'hover:scale-110 cursor-pointer' : isFuture ? 'opacity-50' : 'cursor-not-allowed'}`}
                                 >
                                   <span>{format(day, 'd')}</span>
                                   <span className="text-[8px] sm:text-[10px]">{format(day, 'EEE').charAt(0)}</span>
@@ -445,7 +472,7 @@ export const ChallengesPage = () => {
                               <Trophy className="h-3 w-3 sm:h-4 sm:w-4" /> Complete
                             </Button>
                           )}
-                          {canUseRescue(challenge) && (
+                          {canUseRescue(challenge) && !shouldFailChallenge(challenge) && (
                             <Button
                               size="sm"
                               variant="outline"
@@ -455,15 +482,20 @@ export const ChallengesPage = () => {
                               <Shield className="h-3 w-3 sm:h-4 sm:w-4" /> Rescue
                             </Button>
                           )}
-                          {missedDays > rescuesAllowed && (
-                            <Button
-                              size="sm"
-                              variant="destructive"
-                              className="gap-1 text-xs sm:text-sm"
-                              onClick={() => updateChallengeStatus.mutate({ id: challenge.id, status: 'failed' })}
-                            >
-                              <XCircle className="h-3 w-3 sm:h-4 sm:w-4" /> Give Up
-                            </Button>
+                          {shouldFailChallenge(challenge) && (
+                            <div className="flex items-center gap-2 w-full">
+                              <div className="flex-1 p-2 rounded-lg bg-red-500/10 text-xs text-red-500">
+                                ⚠️ Challenge failed - too many missed days after using rescue
+                              </div>
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                className="gap-1 text-xs sm:text-sm"
+                                onClick={() => updateChallengeStatus.mutate({ id: challenge.id, status: 'failed' })}
+                              >
+                                <XCircle className="h-3 w-3 sm:h-4 sm:w-4" /> Mark Failed
+                              </Button>
+                            </div>
                           )}
                         </div>
                       </GlassCard>

@@ -17,9 +17,10 @@ import { Celebration, MiniCelebration } from '@/components/ui/Celebration';
 import { PageTransition, staggerContainer, staggerItem } from '@/components/ui/PageTransition';
 import { TaskProgressBar } from '@/components/tasks/TaskProgressBar';
 import { TaskCategoryFilter } from '@/components/tasks/TaskCategoryFilter';
+import { TaskPreviewModal } from '@/components/tasks/TaskPreviewModal';
 import { GoalTemplatesModal } from '@/components/gamification/GoalTemplatesModal';
 import { toast } from 'sonner';
-import { Plus, Flame, CheckCircle, Trash2, Target, Calendar, AlertTriangle, MessageSquare, Lightbulb, Zap } from 'lucide-react';
+import { Plus, Flame, CheckCircle, Trash2, Target, Calendar, AlertTriangle, MessageSquare, Lightbulb, Zap, Eye } from 'lucide-react';
 import { TaskCategory, TaskType, categoryColors } from '@/types';
 import { Database } from '@/integrations/supabase/types';
 
@@ -34,6 +35,7 @@ export const TasksPage = () => {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isCompleteOpen, setIsCompleteOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<TaskRow | null>(null);
+  const [previewTask, setPreviewTask] = useState<TaskRow | null>(null);
   const [showCelebration, setShowCelebration] = useState(false);
   const [showMiniCelebration, setShowMiniCelebration] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<TaskCategory | 'all'>('all');
@@ -43,6 +45,7 @@ export const TasksPage = () => {
     penalty: '',
     task_type: 'habit' as TaskType,
     category: 'personal' as TaskCategory,
+    start_date: format(new Date(), 'yyyy-MM-dd'),
     end_date: '',
   });
   const [completeData, setCompleteData] = useState({ remarks: '' });
@@ -100,6 +103,7 @@ export const TasksPage = () => {
         penalty: taskData.penalty || null,
         task_type: taskData.task_type,
         category: taskData.category,
+        start_date: taskData.start_date || format(new Date(), 'yyyy-MM-dd'),
         end_date: taskData.end_date || null,
       });
       if (error) throw error;
@@ -107,7 +111,7 @@ export const TasksPage = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       setIsAddOpen(false);
-      setFormData({ name: '', reason: '', penalty: '', task_type: 'habit', category: 'personal', end_date: '' });
+      setFormData({ name: '', reason: '', penalty: '', task_type: 'habit', category: 'personal', start_date: format(new Date(), 'yyyy-MM-dd'), end_date: '' });
       setShowMiniCelebration(true);
       playSuccess();
       toast.success('Task created successfully!');
@@ -270,13 +274,23 @@ export const TasksPage = () => {
                     </Select>
                   </div>
                 </div>
-                <div>
-                  <Label>End Date (optional - defaults to 1 year)</Label>
-                  <Input
-                    type="date"
-                    value={formData.end_date}
-                    onChange={e => setFormData({ ...formData, end_date: e.target.value })}
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <Label>Start Date</Label>
+                    <Input
+                      type="date"
+                      value={formData.start_date}
+                      onChange={e => setFormData({ ...formData, start_date: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <Label>End Date (optional)</Label>
+                    <Input
+                      type="date"
+                      value={formData.end_date}
+                      onChange={e => setFormData({ ...formData, end_date: e.target.value })}
+                    />
+                  </div>
                 </div>
                 <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
                   <Button 
@@ -408,6 +422,17 @@ export const TasksPage = () => {
                           </div>
                           
                           <div className="flex sm:flex-col gap-2 flex-shrink-0">
+                            {/* Preview Button */}
+                            <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 sm:h-9 sm:w-9"
+                                onClick={() => setPreviewTask(task)}
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                            </motion.div>
                             {completedToday ? (
                               <motion.div
                                 initial={{ scale: 0 }}
@@ -489,6 +514,13 @@ export const TasksPage = () => {
             </div>
           </DialogContent>
         </Dialog>
+
+        {/* Task Preview Modal */}
+        <TaskPreviewModal
+          open={!!previewTask}
+          onClose={() => setPreviewTask(null)}
+          task={previewTask}
+        />
       </div>
     </PageTransition>
   );
