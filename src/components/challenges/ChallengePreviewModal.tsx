@@ -194,10 +194,17 @@ export const ChallengePreviewModal = ({
             <>
               <div>
                 <h3 className="font-semibold text-lg">{challenge.name}</h3>
-                {challenge.description && (
-                  <p className="text-sm text-muted-foreground mt-1">{challenge.description}</p>
-                )}
               </div>
+
+              {/* Why - The reason for this challenge */}
+              {challenge.description && (
+                <div className="p-3 rounded-lg bg-primary/5 border border-primary/20">
+                  <p className="text-xs font-medium text-primary mb-1 flex items-center gap-1">
+                    💡 Why I started this challenge
+                  </p>
+                  <p className="text-sm text-foreground">{challenge.description}</p>
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div className="p-3 rounded-lg bg-muted/50">

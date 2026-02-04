@@ -467,7 +467,7 @@ export const ChallengesPage = () => {
                                     isMarked 
                                       ? 'bg-green-500 text-white' 
                                       : isPast && !isMarked
-                                        ? 'bg-muted/50 text-muted-foreground'
+                                        ? 'bg-red-500/70 text-white'
                                         : isTodayDate
                                           ? 'bg-primary/20 text-primary ring-2 ring-primary'
                                           : 'bg-muted text-muted-foreground'

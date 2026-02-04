@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell, Legend } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell, Legend, AreaChart, Area, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis } from 'recharts';
 import { TrendingUp, Smile, DollarSign, Target, Flame } from 'lucide-react';
 import { Database } from '@/integrations/supabase/types';
 import { moodEmojis, MoodType } from '@/types';
@@ -83,6 +83,19 @@ export const AnalyticsPage = () => {
     enabled: !!user,
   });
 
+  const { data: challengeMarks = [] } = useQuery({
+    queryKey: ['analytics_challenge_marks', dateRange],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('challenge_daily_marks')
+        .select('*')
+        .gte('mark_date', format(startDate, 'yyyy-MM-dd'));
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user,
+  });
+
   // Productivity over time
   const productivityData = eachDayOfInterval({ start: startDate, end: new Date() }).map(date => {
     const dateStr = format(date, 'yyyy-MM-dd');
@@ -138,6 +151,25 @@ export const AnalyticsPage = () => {
       bestStreak: t.best_streak || 0,
       category: t.category,
     }));
+
+  // Challenge progress over time (Area Chart data)
+  const challengeProgressData = eachDayOfInterval({ start: startDate, end: new Date() }).map(date => {
+    const dateStr = format(date, 'yyyy-MM-dd');
+    const dayMarks = challengeMarks.filter(m => m.mark_date === dateStr).length;
+    const activeChallengesCount = challenges.filter(c => c.status === 'active').length;
+    return {
+      date: format(date, 'MMM d'),
+      marks: dayMarks,
+      target: activeChallengesCount,
+    };
+  });
+
+  // Expense distribution by category for Radar chart
+  const expenseRadarData = Object.entries(expenseByCategory).map(([category, amount]) => ({
+    category: category.charAt(0).toUpperCase() + category.slice(1),
+    amount: Number(amount),
+    fullMark: Math.max(...Object.values(expenseByCategory).map(Number)) || 1000,
+  }));
 
   // Summary stats
   const totalCompletions = completions.length;
@@ -357,6 +389,96 @@ export const AnalyticsPage = () => {
           )}
         </GlassCard>
       </div>
+
+      {/* Challenge Progress Area Chart */}
+      <GlassCard className="p-3 sm:p-4">
+        <h3 className="font-semibold mb-3 sm:mb-4 flex items-center gap-2 text-sm sm:text-base">
+          <Target className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
+          Challenge Progress Over Time
+        </h3>
+        {challengeProgressData.every(d => d.marks === 0) ? (
+          <p className="text-center text-muted-foreground py-6 sm:py-8 text-sm">No challenge activity yet</p>
+        ) : (
+          <div className="h-48 sm:h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={challengeProgressData}>
+                <defs>
+                  <linearGradient id="colorMarks" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.8}/>
+                    <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0.1}/>
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                <XAxis dataKey="date" className="text-xs" tick={{ fontSize: 10 }} />
+                <YAxis className="text-xs" tick={{ fontSize: 10 }} />
+                <Tooltip 
+                  contentStyle={{ 
+                    backgroundColor: 'hsl(var(--card))', 
+                    border: '1px solid hsl(var(--border))',
+                    borderRadius: '8px',
+                    fontSize: '12px'
+                  }}
+                  formatter={(value, name) => [value, name === 'marks' ? 'Daily Marks' : 'Active Challenges']}
+                />
+                <Legend wrapperStyle={{ fontSize: '11px' }} />
+                <Area 
+                  type="monotone" 
+                  dataKey="marks" 
+                  stroke="hsl(var(--primary))" 
+                  fillOpacity={1} 
+                  fill="url(#colorMarks)" 
+                  name="Daily Marks"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+      </GlassCard>
+
+      {/* Expense Radar Chart */}
+      <GlassCard className="p-3 sm:p-4">
+        <h3 className="font-semibold mb-3 sm:mb-4 flex items-center gap-2 text-sm sm:text-base">
+          <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 text-green-500" />
+          Expense Distribution Radar
+        </h3>
+        {expenseRadarData.length === 0 ? (
+          <p className="text-center text-muted-foreground py-6 sm:py-8 text-sm">No expense data yet</p>
+        ) : (
+          <div className="h-64 sm:h-80">
+            <ResponsiveContainer width="100%" height="100%">
+              <RadarChart cx="50%" cy="50%" outerRadius="70%" data={expenseRadarData}>
+                <PolarGrid stroke="hsl(var(--border))" />
+                <PolarAngleAxis 
+                  dataKey="category" 
+                  tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} 
+                />
+                <PolarRadiusAxis 
+                  angle={30} 
+                  domain={[0, 'auto']} 
+                  tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))' }}
+                  tickFormatter={(value) => `₹${value >= 1000 ? `${(value/1000).toFixed(0)}k` : value}`}
+                />
+                <Radar
+                  name="Amount"
+                  dataKey="amount"
+                  stroke="hsl(142, 76%, 36%)"
+                  fill="hsl(142, 76%, 36%)"
+                  fillOpacity={0.5}
+                />
+                <Tooltip 
+                  contentStyle={{ 
+                    backgroundColor: 'hsl(var(--card))', 
+                    border: '1px solid hsl(var(--border))',
+                    borderRadius: '8px',
+                    fontSize: '12px'
+                  }}
+                  formatter={(value) => [`₹${Number(value).toLocaleString()}`, 'Spent']}
+                />
+              </RadarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+      </GlassCard>
 
       {/* Task Streaks */}
       <GlassCard className="p-3 sm:p-4">
