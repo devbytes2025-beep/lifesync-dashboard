@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { format, subDays, isAfter, isBefore, startOfDay, isSameDay } from 'date-fns';
+import { format, subDays, isAfter, isBefore, startOfDay, isSameDay, parseISO, isValid } from 'date-fns';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -41,36 +41,30 @@ export const CalendarTaskModal = ({
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [remarks, setRemarks] = useState('');
 
-  if (!selectedDate) return null;
-
-  const today = startOfDay(new Date());
-  const threeDaysAgo = subDays(today, 3);
-  
-  // User can only mark tasks for today and previous 3 days
-  const canMarkTasks = !isAfter(startOfDay(selectedDate), today) && 
-                       !isBefore(startOfDay(selectedDate), threeDaysAgo);
-  
-  const isFutureDate = isAfter(startOfDay(selectedDate), today);
-  const isTooOld = isBefore(startOfDay(selectedDate), threeDaysAgo);
-
-  // Filter tasks that existed on the selected date
-  const availableTasks = tasks.filter(task => {
-    const taskStartDate = new Date(task.start_date);
-    return !isAfter(startOfDay(taskStartDate), startOfDay(selectedDate));
-  });
-
   const completeTask = useMutation({
-    mutationFn: async ({ taskId, remarks }: { taskId: string; remarks: string }) => {
+    mutationFn: async ({
+      taskId,
+      remarks,
+      completedDate,
+    }: {
+      taskId: string;
+      remarks: string;
+      completedDate: string;
+    }) => {
+      if (!user) throw new Error('Not authenticated');
+      if (!completedDate) throw new Error('Missing completion date');
+
       const { error } = await supabase.from('task_completions').insert({
         task_id: taskId,
-        user_id: user!.id,
+        user_id: user.id,
         remarks,
-        completed_date: format(selectedDate!, 'yyyy-MM-dd'),
+        completed_date: completedDate,
       });
       if (error) throw error;
 
       // Update streak if marking for today
-      if (isSameDay(selectedDate!, today)) {
+      const completedDay = parseISO(completedDate);
+      if (isValid(completedDay) && isSameDay(completedDay, today)) {
         const { data: taskData } = await supabase
           .from('tasks')
           .select('streak_count, best_streak')
@@ -97,13 +91,40 @@ export const CalendarTaskModal = ({
     onError: () => toast.error('Failed to complete task'),
   });
 
+  const today = startOfDay(new Date());
+  const threeDaysAgo = subDays(today, 3);
+  const selectedDay = selectedDate ? startOfDay(selectedDate) : null;
+
+  // User can only mark tasks for today and previous 3 days
+  const canMarkTasks =
+    !!selectedDay && !isAfter(selectedDay, today) && !isBefore(selectedDay, threeDaysAgo);
+
+  const isFutureDate = !!selectedDay && isAfter(selectedDay, today);
+  const isTooOld = !!selectedDay && isBefore(selectedDay, threeDaysAgo);
+
+  // Filter tasks that existed on the selected date
+  const availableTasks = selectedDay
+    ? tasks.filter((task) => {
+        const taskStart = parseISO(task.start_date);
+        // If start_date is unexpectedly invalid, err on the side of showing the task.
+        if (!isValid(taskStart)) return true;
+        return !isAfter(startOfDay(taskStart), selectedDay);
+      })
+    : [];
+
   const handleCompleteTask = (taskId: string) => {
+    if (!selectedDate) return;
+
     if (!remarks.trim()) {
       toast.error('Please add remarks before marking as complete');
       return;
     }
-    completeTask.mutate({ taskId, remarks });
+
+    completeTask.mutate({ taskId, remarks, completedDate: format(selectedDate, 'yyyy-MM-dd') });
   };
+
+  // Important: keep hooks above this return (fixes React #310 "Rendered fewer hooks than expected")
+  if (!selectedDate) return null;
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
