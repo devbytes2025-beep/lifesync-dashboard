@@ -115,10 +115,15 @@ export const ChallengesPage = () => {
 
   const markDay = useMutation({
     mutationFn: async ({ challengeId, date }: { challengeId: string; date: Date }) => {
-      // Only allow marking today
       const today = new Date();
-      if (!isSameDay(date, today)) {
-        throw new Error('Can only mark today');
+      const threeDaysAgo = addDays(today, -3);
+      
+      // Can only mark today and past 3 days, not future
+      if (date > today) {
+        throw new Error('Cannot mark future dates');
+      }
+      if (date < threeDaysAgo && !isSameDay(date, threeDaysAgo)) {
+        throw new Error('Can only mark last 3 days');
       }
       
       const { error } = await supabase.from('challenge_daily_marks').insert({
@@ -139,10 +144,15 @@ export const ChallengesPage = () => {
 
   const unmarkDay = useMutation({
     mutationFn: async ({ challengeId, date }: { challengeId: string; date: Date }) => {
-      // Only allow unmarking today
       const today = new Date();
-      if (!isSameDay(date, today)) {
-        throw new Error('Can only unmark today');
+      const threeDaysAgo = addDays(today, -3);
+      
+      // Can only unmark today and past 3 days
+      if (date > today) {
+        throw new Error('Cannot unmark future dates');
+      }
+      if (date < threeDaysAgo && !isSameDay(date, threeDaysAgo)) {
+        throw new Error('Can only unmark last 3 days');
       }
       
       const { error } = await supabase
@@ -417,23 +427,33 @@ export const ChallengesPage = () => {
 
                         {/* Daily Marks Calendar */}
                         <div className="mb-3 sm:mb-4">
-                          <Label className="mb-2 block text-xs sm:text-sm">Daily Progress (click today to mark/unmark)</Label>
+                          <Label className="mb-2 block text-xs sm:text-sm">Daily Progress (click to mark/unmark - today & past 3 days only)</Label>
                           <div className="flex flex-wrap gap-1.5 sm:gap-2">
                             {getChallengeDays(challenge).map((day, idx) => {
                               const isMarked = isDateMarked(challenge.id, day);
-                              const isTodayDate = isSameDay(day, new Date());
-                              const isPast = day < new Date() && !isTodayDate;
-                              const isFuture = day > new Date();
-                              const canInteract = isTodayDate; // Only today can be toggled
+                              const today = new Date();
+                              const isTodayDate = isSameDay(day, today);
+                              const threeDaysAgo = addDays(today, -3);
+                              const isPast = day < today && !isTodayDate;
+                              const isFuture = day > today;
+                              const isWithinRange = !isFuture && day >= threeDaysAgo;
+                              
+                              // Can mark if not future and within range
+                              // Can unmark if marked and within range
+                              const canMark = isWithinRange && !isMarked;
+                              const canUnmark = isWithinRange && isMarked;
+                              const canInteract = canMark || canUnmark;
                               
                               return (
                                 <button
                                   key={idx}
                                   onClick={() => {
-                                    if (!canInteract) {
-                                      if (isPast) {
-                                        toast.error('Cannot change past days. Use rescue if needed.');
-                                      }
+                                    if (isFuture) {
+                                      toast.error('Cannot mark future dates');
+                                      return;
+                                    }
+                                    if (!isWithinRange) {
+                                      toast.error('Can only modify last 3 days');
                                       return;
                                     }
                                     if (isMarked) {
@@ -447,11 +467,11 @@ export const ChallengesPage = () => {
                                     isMarked 
                                       ? 'bg-green-500 text-white' 
                                       : isPast && !isMarked
-                                        ? 'bg-red-500/20 text-red-500'
+                                        ? 'bg-muted/50 text-muted-foreground'
                                         : isTodayDate
                                           ? 'bg-primary/20 text-primary ring-2 ring-primary'
                                           : 'bg-muted text-muted-foreground'
-                                  } ${canInteract ? 'hover:scale-110 cursor-pointer' : isFuture ? 'opacity-50' : 'cursor-not-allowed'}`}
+                                  } ${canInteract ? 'hover:scale-110 cursor-pointer' : isFuture ? 'opacity-50 cursor-not-allowed' : 'cursor-default'}`}
                                 >
                                   <span>{format(day, 'd')}</span>
                                   <span className="text-[8px] sm:text-[10px]">{format(day, 'EEE').charAt(0)}</span>
@@ -472,7 +492,7 @@ export const ChallengesPage = () => {
                               <Trophy className="h-3 w-3 sm:h-4 sm:w-4" /> Complete
                             </Button>
                           )}
-                          {canUseRescue(challenge) && !shouldFailChallenge(challenge) && (
+                          {canUseRescue(challenge) && (
                             <Button
                               size="sm"
                               variant="outline"
@@ -481,21 +501,6 @@ export const ChallengesPage = () => {
                             >
                               <Shield className="h-3 w-3 sm:h-4 sm:w-4" /> Rescue
                             </Button>
-                          )}
-                          {shouldFailChallenge(challenge) && (
-                            <div className="flex items-center gap-2 w-full">
-                              <div className="flex-1 p-2 rounded-lg bg-red-500/10 text-xs text-red-500">
-                                ⚠️ Challenge failed - too many missed days after using rescue
-                              </div>
-                              <Button
-                                size="sm"
-                                variant="destructive"
-                                className="gap-1 text-xs sm:text-sm"
-                                onClick={() => updateChallengeStatus.mutate({ id: challenge.id, status: 'failed' })}
-                              >
-                                <XCircle className="h-3 w-3 sm:h-4 sm:w-4" /> Mark Failed
-                              </Button>
-                            </div>
                           )}
                         </div>
                       </GlassCard>
