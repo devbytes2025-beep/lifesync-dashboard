@@ -13,6 +13,7 @@ import { SignedImage } from '@/components/ui/SignedImage';
 import { toast } from 'sonner';
 import { Plus, Image, Heart, Trash2 } from 'lucide-react';
 import { Database } from '@/integrations/supabase/types';
+ import { DeleteConfirmDialog } from '@/components/ui/DeleteConfirmDialog';
 
 type ProofImageRow = Database['public']['Tables']['proof_images']['Row'];
 
@@ -24,6 +25,7 @@ export const ProofWallPage = () => {
   const [caption, setCaption] = useState('');
   const [uploading, setUploading] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const { data: images = [], isLoading } = useQuery({
     queryKey: ['proof_images'],
@@ -235,7 +237,7 @@ export const ProofWallPage = () => {
                     variant="ghost"
                     size="icon"
                     className="text-destructive h-8 w-8"
-                    onClick={() => deleteImage.mutate(viewImage.id)}
+                     onClick={() => setDeleteId(viewImage.id)}
                   >
                     <Trash2 className="h-4 w-4 sm:h-5 sm:w-5" />
                   </Button>
@@ -257,6 +259,21 @@ export const ProofWallPage = () => {
           )}
         </DialogContent>
       </Dialog>
+       
+       {/* Delete Confirmation Dialog */}
+       <DeleteConfirmDialog
+         open={!!deleteId}
+         onOpenChange={(open) => !open && setDeleteId(null)}
+         onConfirm={() => {
+           if (deleteId) {
+             deleteImage.mutate(deleteId);
+             setDeleteId(null);
+             setViewImage(null);
+           }
+         }}
+         title="Delete Image"
+         description="Are you sure you want to delete this image from your proof wall? This action cannot be undone."
+       />
     </div>
   );
 };

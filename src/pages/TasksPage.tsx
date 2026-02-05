@@ -23,6 +23,7 @@ import { toast } from 'sonner';
 import { Plus, Flame, CheckCircle, Trash2, Target, Calendar, AlertTriangle, MessageSquare, Lightbulb, Zap, Eye } from 'lucide-react';
 import { TaskCategory, TaskType, categoryColors } from '@/types';
 import { Database } from '@/integrations/supabase/types';
+ import { DeleteConfirmDialog } from '@/components/ui/DeleteConfirmDialog';
 
 type TaskRow = Database['public']['Tables']['tasks']['Row'];
 type TaskCompletionRow = Database['public']['Tables']['task_completions']['Row'];
@@ -49,6 +50,7 @@ export const TasksPage = () => {
     end_date: '',
   });
   const [completeData, setCompleteData] = useState({ remarks: '' });
+   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   // Handle template selection
   const handleTemplateSelect = (template: { name: string; reason: string; category: string; task_type: string }) => {
@@ -462,7 +464,7 @@ export const TasksPage = () => {
                                 variant="ghost"
                                 size="icon"
                                 className="text-destructive h-8 w-8 sm:h-9 sm:w-9"
-                                onClick={() => deleteTask.mutate(task.id)}
+                                 onClick={() => setDeleteId(task.id)}
                               >
                                 <Trash2 className="h-4 w-4" />
                               </Button>
@@ -521,6 +523,20 @@ export const TasksPage = () => {
           onClose={() => setPreviewTask(null)}
           task={previewTask}
         />
+         
+         {/* Delete Confirmation Dialog */}
+         <DeleteConfirmDialog
+           open={!!deleteId}
+           onOpenChange={(open) => !open && setDeleteId(null)}
+           onConfirm={() => {
+             if (deleteId) {
+               deleteTask.mutate(deleteId);
+               setDeleteId(null);
+             }
+           }}
+           title="Delete Task"
+           description="Are you sure you want to delete this task? All completion history will also be deleted."
+         />
       </div>
     </PageTransition>
   );

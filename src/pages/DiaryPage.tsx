@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { Plus, BookOpen, Calendar, Trash2, Search, Eye, Edit, Image, X, Filter } from 'lucide-react';
 import { Database } from '@/integrations/supabase/types';
 import { DateRangeFilter } from '@/components/filters/DateRangeFilter';
+ import { DeleteConfirmDialog } from '@/components/ui/DeleteConfirmDialog';
 
 type DiaryEntryRow = Database['public']['Tables']['diary_entries']['Row'];
 type DiaryImageRow = Database['public']['Tables']['diary_images']['Row'];
@@ -47,6 +48,8 @@ export const DiaryPage = () => {
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const editFileInputRef = useRef<HTMLInputElement>(null);
+   const [deleteEntryId, setDeleteEntryId] = useState<string | null>(null);
+   const [deleteImageId, setDeleteImageId] = useState<string | null>(null);
 
   const { data: entries = [], isLoading } = useQuery({
     queryKey: ['diary_entries'],
@@ -466,7 +469,7 @@ export const DiaryPage = () => {
                             <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8" onClick={(e) => { e.stopPropagation(); openEditDialog(entry); }}>
                               <Edit className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                             </Button>
-                            <Button variant="ghost" size="icon" className="text-destructive h-7 w-7 sm:h-8 sm:w-8" onClick={(e) => { e.stopPropagation(); deleteEntry.mutate(entry.id); }}>
+                             <Button variant="ghost" size="icon" className="text-destructive h-7 w-7 sm:h-8 sm:w-8" onClick={(e) => { e.stopPropagation(); setDeleteEntryId(entry.id); }}>
                               <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                             </Button>
                           </div>
@@ -499,7 +502,7 @@ export const DiaryPage = () => {
                     <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEditDialog(selectedEntry)}>
                       <Edit className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" size="icon" className="text-destructive h-8 w-8" onClick={() => deleteEntry.mutate(selectedEntry.id)}>
+                     <Button variant="ghost" size="icon" className="text-destructive h-8 w-8" onClick={() => setDeleteEntryId(selectedEntry.id)}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
@@ -520,7 +523,7 @@ export const DiaryPage = () => {
                         className="w-full h-32 sm:h-40 object-cover rounded-lg"
                       />
                       <button
-                        onClick={() => deleteImage.mutate(img.id)}
+                         onClick={() => setDeleteImageId(img.id)}
                         className="absolute top-2 right-2 p-1 bg-destructive/80 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
                       >
                         <Trash2 className="h-3 w-3" />
@@ -624,6 +627,34 @@ export const DiaryPage = () => {
           </div>
         </DialogContent>
       </Dialog>
+       
+       {/* Delete Entry Confirmation Dialog */}
+       <DeleteConfirmDialog
+         open={!!deleteEntryId}
+         onOpenChange={(open) => !open && setDeleteEntryId(null)}
+         onConfirm={() => {
+           if (deleteEntryId) {
+             deleteEntry.mutate(deleteEntryId);
+             setDeleteEntryId(null);
+           }
+         }}
+         title="Delete Entry"
+         description="Are you sure you want to delete this diary entry? This action cannot be undone."
+       />
+       
+       {/* Delete Image Confirmation Dialog */}
+       <DeleteConfirmDialog
+         open={!!deleteImageId}
+         onOpenChange={(open) => !open && setDeleteImageId(null)}
+         onConfirm={() => {
+           if (deleteImageId) {
+             deleteImage.mutate(deleteImageId);
+             setDeleteImageId(null);
+           }
+         }}
+         title="Delete Image"
+         description="Are you sure you want to remove this image? This action cannot be undone."
+       />
     </div>
   );
 };

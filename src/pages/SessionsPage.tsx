@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
@@ -9,12 +9,14 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { Monitor, Smartphone, Tablet, Globe, Trash2, LogOut, Shield } from 'lucide-react';
 import { Database } from '@/integrations/supabase/types';
+ import { DeleteConfirmDialog } from '@/components/ui/DeleteConfirmDialog';
 
 type SessionRow = Database['public']['Tables']['sessions']['Row'];
 
 export const SessionsPage = () => {
   const { user, signOut } = useAuth();
   const queryClient = useQueryClient();
+   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     const createOrUpdateSession = async () => {
@@ -173,7 +175,7 @@ export const SessionsPage = () => {
                         variant="ghost"
                         size="icon"
                         className="text-destructive h-8 w-8"
-                        onClick={() => endSession.mutate(session.id)}
+                         onClick={() => setDeleteId(session.id)}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -208,7 +210,21 @@ export const SessionsPage = () => {
           </div>
         </div>
       )}
-    </div>
+       
+       {/* Delete Confirmation Dialog */}
+       <DeleteConfirmDialog
+         open={!!deleteId}
+         onOpenChange={(open) => !open && setDeleteId(null)}
+         onConfirm={() => {
+           if (deleteId) {
+             endSession.mutate(deleteId);
+             setDeleteId(null);
+           }
+         }}
+         title="End Session"
+         description="Are you sure you want to end this session? The device will be logged out."
+       />
+     </div>
   );
 };
 
