@@ -1,4 +1,6 @@
 import { format } from 'date-fns';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 interface ExpenseData {
   id: string;
@@ -38,72 +40,80 @@ export const exportToCSV = (expenses: ExpenseData[], monthLabel: string) => {
 };
 
 export const exportToPDF = async (expenses: ExpenseData[], monthLabel: string) => {
-  // Create a simple HTML-based PDF using print
   const totalAmount = expenses.reduce((sum, exp) => sum + exp.amount, 0);
-  
-  const printWindow = window.open('', '_blank');
-  if (!printWindow) return;
 
-  const html = `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <title>Expense Report - ${monthLabel}</title>
-      <style>
-        body { font-family: Arial, sans-serif; padding: 20px; }
-        h1 { color: #333; font-size: 24px; margin-bottom: 20px; }
-        h2 { color: #666; font-size: 18px; margin-bottom: 10px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
-        th { background-color: #7c3aed; color: white; }
-        tr:nth-child(even) { background-color: #f9f9f9; }
-        .total-row { font-weight: bold; background-color: #e8e0f7 !important; }
-        .header { text-align: center; margin-bottom: 30px; }
-        .footer { margin-top: 30px; text-align: center; color: #888; font-size: 12px; }
-        @media print {
-          body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        }
-      </style>
-    </head>
-    <body>
-      <div class="header">
-        <h1>Lifesync Expense Report</h1>
-        <h2>${monthLabel}</h2>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Category</th>
-            <th>Description</th>
-            <th>Amount (₹)</th>
+  // Create a temporary container for rendering
+  const container = document.createElement('div');
+  container.style.position = 'absolute';
+  container.style.left = '-9999px';
+  container.style.top = '0';
+  container.style.width = '800px';
+  container.style.padding = '40px';
+  container.style.backgroundColor = '#ffffff';
+  container.style.fontFamily = 'Arial, sans-serif';
+
+  container.innerHTML = `
+    <div style="text-align: center; margin-bottom: 30px;">
+      <h1 style="color: #333; font-size: 28px; margin: 0 0 8px 0;">Lifesync Expense Report</h1>
+      <h2 style="color: #666; font-size: 20px; margin: 0; font-weight: normal;">${monthLabel}</h2>
+    </div>
+    <table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
+      <thead>
+        <tr>
+          <th style="border: 1px solid #ddd; padding: 12px; text-align: left; background-color: #7c3aed; color: white;">Date</th>
+          <th style="border: 1px solid #ddd; padding: 12px; text-align: left; background-color: #7c3aed; color: white;">Category</th>
+          <th style="border: 1px solid #ddd; padding: 12px; text-align: left; background-color: #7c3aed; color: white;">Description</th>
+          <th style="border: 1px solid #ddd; padding: 12px; text-align: right; background-color: #7c3aed; color: white;">Amount (₹)</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${expenses.map((exp, index) => `
+          <tr style="background-color: ${index % 2 === 0 ? '#ffffff' : '#f9f9f9'};">
+            <td style="border: 1px solid #ddd; padding: 10px;">${format(new Date(exp.expense_date), 'dd/MM/yyyy')}</td>
+            <td style="border: 1px solid #ddd; padding: 10px; text-transform: capitalize;">${exp.category}</td>
+            <td style="border: 1px solid #ddd; padding: 10px;">${exp.description || '-'}</td>
+            <td style="border: 1px solid #ddd; padding: 10px; text-align: right;">₹${exp.amount.toLocaleString()}</td>
           </tr>
-        </thead>
-        <tbody>
-          ${expenses.map(exp => `
-            <tr>
-              <td>${format(new Date(exp.expense_date), 'dd/MM/yyyy')}</td>
-              <td>${exp.category.charAt(0).toUpperCase() + exp.category.slice(1)}</td>
-              <td>${exp.description || '-'}</td>
-              <td>₹${exp.amount.toLocaleString()}</td>
-            </tr>
-          `).join('')}
-          <tr class="total-row">
-            <td colspan="3">Total</td>
-            <td>₹${totalAmount.toLocaleString()}</td>
-          </tr>
-        </tbody>
-      </table>
-      <div class="footer">
-        Generated on ${format(new Date(), 'dd MMMM yyyy, hh:mm a')}
-      </div>
-      <script>
-        window.onload = function() { window.print(); window.close(); }
-      </script>
-    </body>
-    </html>
+        `).join('')}
+        <tr style="background-color: #e8e0f7; font-weight: bold;">
+          <td colspan="3" style="border: 1px solid #ddd; padding: 12px;">Total</td>
+          <td style="border: 1px solid #ddd; padding: 12px; text-align: right;">₹${totalAmount.toLocaleString()}</td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="margin-top: 30px; text-align: center; color: #888; font-size: 12px;">
+      Generated on ${format(new Date(), 'dd MMMM yyyy, hh:mm a')}
+    </div>
   `;
 
-  printWindow.document.write(html);
-  printWindow.document.close();
+  document.body.appendChild(container);
+
+  try {
+    const canvas = await html2canvas(container, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: '#ffffff',
+      logging: false,
+    });
+
+    const imgData = canvas.toDataURL('image/png');
+    const pdf = new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a4',
+    });
+
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = pdf.internal.pageSize.getHeight();
+    const imgWidth = canvas.width;
+    const imgHeight = canvas.height;
+    const ratio = Math.min((pdfWidth - 20) / imgWidth, (pdfHeight - 20) / imgHeight);
+    const imgX = (pdfWidth - imgWidth * ratio) / 2;
+    const imgY = 10;
+
+    pdf.addImage(imgData, 'PNG', imgX, imgY, imgWidth * ratio, imgHeight * ratio);
+    pdf.save(`expenses-${monthLabel.replace(' ', '-').toLowerCase()}.pdf`);
+  } finally {
+    document.body.removeChild(container);
+  }
 };
