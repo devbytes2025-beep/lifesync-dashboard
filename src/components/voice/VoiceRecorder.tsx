@@ -3,6 +3,8 @@ import { Mic, Square, Pause, Play, Trash2, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useVoiceRecorder } from '@/hooks/useVoiceRecorder';
 import { cn } from '@/lib/utils';
+ import { useState } from 'react';
+ import { DeleteConfirmDialog } from '@/components/ui/DeleteConfirmDialog';
 
 interface VoiceRecorderProps {
   onComplete?: (url: string) => void;
@@ -27,6 +29,8 @@ export const VoiceRecorder = ({ onComplete, onCancel, compact = false }: VoiceRe
     onRecordingComplete: onComplete,
   });
 
+   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+ 
   const handleUpload = async () => {
     const url = await uploadRecording();
     if (url && onComplete) {
@@ -51,11 +55,23 @@ export const VoiceRecorder = ({ onComplete, onCancel, compact = false }: VoiceRe
           <Button
             variant="ghost"
             size="icon"
-            onClick={clearRecording}
+             onClick={() => setShowDeleteConfirm(true)}
             className="h-8 w-8 text-destructive hover:text-destructive"
           >
             <Trash2 className="h-4 w-4" />
           </Button>
+           
+           <DeleteConfirmDialog
+             open={showDeleteConfirm}
+             onOpenChange={setShowDeleteConfirm}
+             onConfirm={() => {
+               clearRecording();
+               setShowDeleteConfirm(false);
+             }}
+             title="Discard Recording"
+             description="Are you sure you want to discard this recording? This action cannot be undone."
+             confirmText="Discard"
+           />
           
           <Button
             variant="default"

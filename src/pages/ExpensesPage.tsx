@@ -17,6 +17,7 @@ import { ExpenseCategory, expenseCategoryColors } from '@/types';
 import { Database } from '@/integrations/supabase/types';
 import { MonthFilter } from '@/components/filters/MonthFilter';
 import { exportToCSV, exportToPDF } from '@/utils/exportUtils';
+ import { DeleteConfirmDialog } from '@/components/ui/DeleteConfirmDialog';
 
 type ExpenseRow = Database['public']['Tables']['expenses']['Row'];
 
@@ -35,6 +36,7 @@ export const ExpensesPage = () => {
     description: '',
     expense_date: format(new Date(), 'yyyy-MM-dd'),
   });
+   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const { data: expenses = [], isLoading } = useQuery({
     queryKey: ['expenses'],
@@ -320,7 +322,7 @@ export const ExpensesPage = () => {
                     variant="ghost"
                     size="icon"
                     className="text-destructive h-8 w-8 flex-shrink-0"
-                    onClick={() => deleteExpense.mutate(expense.id)}
+                     onClick={() => setDeleteId(expense.id)}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -330,6 +332,20 @@ export const ExpensesPage = () => {
           </AnimatePresence>
         </div>
       )}
+       
+       {/* Delete Confirmation Dialog */}
+       <DeleteConfirmDialog
+         open={!!deleteId}
+         onOpenChange={(open) => !open && setDeleteId(null)}
+         onConfirm={() => {
+           if (deleteId) {
+             deleteExpense.mutate(deleteId);
+             setDeleteId(null);
+           }
+         }}
+         title="Delete Expense"
+         description="Are you sure you want to delete this expense? This action cannot be undone."
+       />
     </div>
   );
 };

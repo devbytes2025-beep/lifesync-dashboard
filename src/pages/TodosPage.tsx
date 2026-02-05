@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { Plus, Search, Trash2, Calendar, Eye } from 'lucide-react';
 import { Database } from '@/integrations/supabase/types';
 import { TodoPreviewModal } from '@/components/modals/TodoPreviewModal';
+ import { DeleteConfirmDialog } from '@/components/ui/DeleteConfirmDialog';
 
 type TodoRow = Database['public']['Tables']['todos']['Row'];
 
@@ -23,6 +24,7 @@ export const TodosPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'pending' | 'completed'>('all');
   const [previewTodo, setPreviewTodo] = useState<TodoRow | null>(null);
+   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const { data: todos = [], isLoading } = useQuery({
     queryKey: ['todos'],
@@ -196,14 +198,14 @@ export const TodosPage = () => {
                       {format(new Date(todo.due_date), 'MMM d, yyyy')}
                     </p>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="text-destructive h-8 w-8 flex-shrink-0"
-                    onClick={() => deleteTodo.mutate(todo.id)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                   <Button
+                     variant="ghost"
+                     size="icon"
+                     className="text-destructive h-8 w-8 flex-shrink-0"
+                     onClick={() => setDeleteId(todo.id)}
+                   >
+                     <Trash2 className="h-4 w-4" />
+                   </Button>
                 </GlassCard>
               </motion.div>
             ))}
@@ -217,6 +219,20 @@ export const TodosPage = () => {
         onClose={() => setPreviewTodo(null)}
         todo={previewTodo}
       />
+       
+       {/* Delete Confirmation Dialog */}
+       <DeleteConfirmDialog
+         open={!!deleteId}
+         onOpenChange={(open) => !open && setDeleteId(null)}
+         onConfirm={() => {
+           if (deleteId) {
+             deleteTodo.mutate(deleteId);
+             setDeleteId(null);
+           }
+         }}
+         title="Delete Todo"
+         description="Are you sure you want to delete this todo? This action cannot be undone."
+       />
     </div>
   );
 };
