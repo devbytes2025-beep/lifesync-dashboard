@@ -15,12 +15,13 @@ import { toast } from 'sonner';
 import { Plus, BookOpen, Calendar, Trash2, Search, Eye, Edit, Image, X, Filter } from 'lucide-react';
 import { Database } from '@/integrations/supabase/types';
 import { DateRangeFilter } from '@/components/filters/DateRangeFilter';
- import { DeleteConfirmDialog } from '@/components/ui/DeleteConfirmDialog';
+import { DeleteConfirmDialog } from '@/components/ui/DeleteConfirmDialog';
+import { DiaryEmojiPicker } from '@/components/diary/DiaryEmojiPicker';
+import { DiaryFontPicker, getFontFamily } from '@/components/diary/DiaryFontPicker';
+import { GrammarChecker } from '@/components/diary/GrammarChecker';
 
 type DiaryEntryRow = Database['public']['Tables']['diary_entries']['Row'];
 type DiaryImageRow = Database['public']['Tables']['diary_images']['Row'];
-
-const diaryEmojis = ['📝', '💭', '🌟', '💪', '🎯', '❤️', '🌈', '🔥', '✨', '🙏'];
 
 export const DiaryPage = () => {
   const { user } = useAuth();
@@ -36,20 +37,22 @@ export const DiaryPage = () => {
   const [formData, setFormData] = useState({
     subject: '',
     content: '',
-    emoji: '📝',
+    emoji: '😊',
   });
   const [editFormData, setEditFormData] = useState({
     subject: '',
     content: '',
-    emoji: '📝',
+    emoji: '😊',
   });
+  const [selectedFont, setSelectedFont] = useState('default');
+  const [editFont, setEditFont] = useState('default');
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [editImages, setEditImages] = useState<File[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const editFileInputRef = useRef<HTMLInputElement>(null);
-   const [deleteEntryId, setDeleteEntryId] = useState<string | null>(null);
-   const [deleteImageId, setDeleteImageId] = useState<string | null>(null);
+  const [deleteEntryId, setDeleteEntryId] = useState<string | null>(null);
+  const [deleteImageId, setDeleteImageId] = useState<string | null>(null);
 
   const { data: entries = [], isLoading } = useQuery({
     queryKey: ['diary_entries'],
@@ -88,10 +91,9 @@ export const DiaryPage = () => {
 
     if (uploadError) throw uploadError;
 
-    // Use signed URL for private bucket access
     const { data, error: signedUrlError } = await supabase.storage
       .from('user-uploads')
-      .createSignedUrl(fileName, 60 * 60 * 24 * 365); // 1 year expiry
+      .createSignedUrl(fileName, 60 * 60 * 24 * 365);
     
     if (signedUrlError) throw signedUrlError;
     return data.signedUrl;
@@ -127,8 +129,9 @@ export const DiaryPage = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['diary_entries'] });
       setIsAddOpen(false);
-      setFormData({ subject: '', content: '', emoji: '📝' });
+      setFormData({ subject: '', content: '', emoji: '😊' });
       setSelectedImages([]);
+      setSelectedFont('default');
       toast.success('Entry added to your diary!');
     },
     onError: () => toast.error('Failed to add entry'),
@@ -219,9 +222,10 @@ export const DiaryPage = () => {
     setEditFormData({
       subject: entry.subject,
       content: entry.content,
-      emoji: entry.emoji || '📝',
+      emoji: entry.emoji || '😊',
     });
     setEditImages([]);
+    setEditFont('default');
     setIsViewOpen(false);
     setIsEditOpen(true);
   };
@@ -230,7 +234,6 @@ export const DiaryPage = () => {
     const matchesSearch = entry.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
       entry.content.toLowerCase().includes(searchQuery.toLowerCase());
     
-    // Date range filter
     if (filterStartDate || filterEndDate) {
       const entryDate = new Date(entry.entry_date);
       if (filterStartDate && filterEndDate) {
@@ -255,6 +258,8 @@ export const DiaryPage = () => {
     return acc;
   }, {} as Record<string, DiaryEntryRow[]>);
 
+  const textareaBaseClass = "mt-1 leading-relaxed tracking-wide";
+
   return (
     <div className="space-y-4 sm:space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -275,18 +280,11 @@ export const DiaryPage = () => {
             <div className="space-y-4 mt-4">
               <div>
                 <Label className="text-sm">How are you feeling?</Label>
-                <div className="flex gap-1.5 sm:gap-2 mt-2 flex-wrap">
-                  {diaryEmojis.map(emoji => (
-                    <button
-                      key={emoji}
-                      onClick={() => setFormData({ ...formData, emoji })}
-                      className={`text-xl sm:text-2xl p-1.5 sm:p-2 rounded-lg transition-all ${
-                        formData.emoji === emoji ? 'bg-primary/20 scale-110' : 'hover:bg-muted'
-                      }`}
-                    >
-                      {emoji}
-                    </button>
-                  ))}
+                <div className="mt-2">
+                  <DiaryEmojiPicker
+                    selected={formData.emoji}
+                    onSelect={(emoji) => setFormData({ ...formData, emoji })}
+                  />
                 </div>
               </div>
               <div>
@@ -299,12 +297,24 @@ export const DiaryPage = () => {
                 />
               </div>
               <div>
-                <Label className="text-sm">Your thoughts...</Label>
+                <div className="flex items-center justify-between mb-1">
+                  <Label className="text-sm">Your thoughts...</Label>
+                  <DiaryFontPicker selected={selectedFont} onSelect={setSelectedFont} />
+                </div>
                 <Textarea
                   value={formData.content}
                   onChange={e => setFormData({ ...formData, content: e.target.value })}
-                  placeholder="Write freely..."
-                  className="min-h-[150px] sm:min-h-[200px] mt-1"
+                  placeholder="Write freely... Express your thoughts with proper formatting and spacing."
+                  className={`min-h-[150px] sm:min-h-[200px] ${textareaBaseClass}`}
+                  style={{
+                    fontFamily: getFontFamily(selectedFont),
+                    textIndent: '1.5em',
+                    lineHeight: '1.8',
+                  }}
+                />
+                <GrammarChecker
+                  text={formData.content}
+                  onApplyCorrection={(corrected) => setFormData({ ...formData, content: corrected })}
                 />
               </div>
               
@@ -338,7 +348,7 @@ export const DiaryPage = () => {
                         />
                         <button
                           onClick={() => removeSelectedImage(idx, false)}
-                          className="absolute -top-2 -right-2 p-1 bg-destructive text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="absolute -top-2 -right-2 p-1 bg-destructive text-destructive-foreground rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -469,7 +479,7 @@ export const DiaryPage = () => {
                             <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8" onClick={(e) => { e.stopPropagation(); openEditDialog(entry); }}>
                               <Edit className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                             </Button>
-                             <Button variant="ghost" size="icon" className="text-destructive h-7 w-7 sm:h-8 sm:w-8" onClick={(e) => { e.stopPropagation(); setDeleteEntryId(entry.id); }}>
+                            <Button variant="ghost" size="icon" className="text-destructive h-7 w-7 sm:h-8 sm:w-8" onClick={(e) => { e.stopPropagation(); setDeleteEntryId(entry.id); }}>
                               <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                             </Button>
                           </div>
@@ -502,14 +512,16 @@ export const DiaryPage = () => {
                     <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEditDialog(selectedEntry)}>
                       <Edit className="h-4 w-4" />
                     </Button>
-                     <Button variant="ghost" size="icon" className="text-destructive h-8 w-8" onClick={() => setDeleteEntryId(selectedEntry.id)}>
+                    <Button variant="ghost" size="icon" className="text-destructive h-8 w-8" onClick={() => setDeleteEntryId(selectedEntry.id)}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
                 </div>
               </DialogHeader>
               <div className="mt-4 prose dark:prose-invert max-w-none">
-                <p className="whitespace-pre-wrap text-sm sm:text-base">{selectedEntry.content}</p>
+                <p className="whitespace-pre-wrap text-sm sm:text-base leading-relaxed tracking-wide" style={{ textIndent: '1.5em' }}>
+                  {selectedEntry.content}
+                </p>
               </div>
               
               {/* Images */}
@@ -523,8 +535,8 @@ export const DiaryPage = () => {
                         className="w-full h-32 sm:h-40 object-cover rounded-lg"
                       />
                       <button
-                         onClick={() => setDeleteImageId(img.id)}
-                        className="absolute top-2 right-2 p-1 bg-destructive/80 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                        onClick={() => setDeleteImageId(img.id)}
+                        className="absolute top-2 right-2 p-1 bg-destructive/80 text-destructive-foreground rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
                       >
                         <Trash2 className="h-3 w-3" />
                       </button>
@@ -546,18 +558,11 @@ export const DiaryPage = () => {
           <div className="space-y-4 mt-4">
             <div>
               <Label className="text-sm">How are you feeling?</Label>
-              <div className="flex gap-1.5 sm:gap-2 mt-2 flex-wrap">
-                {diaryEmojis.map(emoji => (
-                  <button
-                    key={emoji}
-                    onClick={() => setEditFormData({ ...editFormData, emoji })}
-                    className={`text-xl sm:text-2xl p-1.5 sm:p-2 rounded-lg transition-all ${
-                      editFormData.emoji === emoji ? 'bg-primary/20 scale-110' : 'hover:bg-muted'
-                    }`}
-                  >
-                    {emoji}
-                  </button>
-                ))}
+              <div className="mt-2">
+                <DiaryEmojiPicker
+                  selected={editFormData.emoji}
+                  onSelect={(emoji) => setEditFormData({ ...editFormData, emoji })}
+                />
               </div>
             </div>
             <div>
@@ -569,11 +574,23 @@ export const DiaryPage = () => {
               />
             </div>
             <div>
-              <Label className="text-sm">Your thoughts...</Label>
+              <div className="flex items-center justify-between mb-1">
+                <Label className="text-sm">Your thoughts...</Label>
+                <DiaryFontPicker selected={editFont} onSelect={setEditFont} />
+              </div>
               <Textarea
                 value={editFormData.content}
                 onChange={e => setEditFormData({ ...editFormData, content: e.target.value })}
-                className="min-h-[150px] sm:min-h-[200px] mt-1"
+                className={`min-h-[150px] sm:min-h-[200px] ${textareaBaseClass}`}
+                style={{
+                  fontFamily: getFontFamily(editFont),
+                  textIndent: '1.5em',
+                  lineHeight: '1.8',
+                }}
+              />
+              <GrammarChecker
+                text={editFormData.content}
+                onApplyCorrection={(corrected) => setEditFormData({ ...editFormData, content: corrected })}
               />
             </div>
             
@@ -607,7 +624,7 @@ export const DiaryPage = () => {
                       />
                       <button
                         onClick={() => removeSelectedImage(idx, true)}
-                        className="absolute -top-2 -right-2 p-1 bg-destructive text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="absolute -top-2 -right-2 p-1 bg-destructive text-destructive-foreground rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -628,33 +645,33 @@ export const DiaryPage = () => {
         </DialogContent>
       </Dialog>
        
-       {/* Delete Entry Confirmation Dialog */}
-       <DeleteConfirmDialog
-         open={!!deleteEntryId}
-         onOpenChange={(open) => !open && setDeleteEntryId(null)}
-         onConfirm={() => {
-           if (deleteEntryId) {
-             deleteEntry.mutate(deleteEntryId);
-             setDeleteEntryId(null);
-           }
-         }}
-         title="Delete Entry"
-         description="Are you sure you want to delete this diary entry? This action cannot be undone."
-       />
+      {/* Delete Entry Confirmation Dialog */}
+      <DeleteConfirmDialog
+        open={!!deleteEntryId}
+        onOpenChange={(open) => !open && setDeleteEntryId(null)}
+        onConfirm={() => {
+          if (deleteEntryId) {
+            deleteEntry.mutate(deleteEntryId);
+            setDeleteEntryId(null);
+          }
+        }}
+        title="Delete Entry"
+        description="Are you sure you want to delete this diary entry? This action cannot be undone."
+      />
        
-       {/* Delete Image Confirmation Dialog */}
-       <DeleteConfirmDialog
-         open={!!deleteImageId}
-         onOpenChange={(open) => !open && setDeleteImageId(null)}
-         onConfirm={() => {
-           if (deleteImageId) {
-             deleteImage.mutate(deleteImageId);
-             setDeleteImageId(null);
-           }
-         }}
-         title="Delete Image"
-         description="Are you sure you want to remove this image? This action cannot be undone."
-       />
+      {/* Delete Image Confirmation Dialog */}
+      <DeleteConfirmDialog
+        open={!!deleteImageId}
+        onOpenChange={(open) => !open && setDeleteImageId(null)}
+        onConfirm={() => {
+          if (deleteImageId) {
+            deleteImage.mutate(deleteImageId);
+            setDeleteImageId(null);
+          }
+        }}
+        title="Delete Image"
+        description="Are you sure you want to remove this image? This action cannot be undone."
+      />
     </div>
   );
 };
