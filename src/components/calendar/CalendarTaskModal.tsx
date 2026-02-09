@@ -189,7 +189,7 @@ export const CalendarTaskModal = ({
                           {task.name}
                         </p>
                         {task.completion && (
-                          <p className="text-xs text-muted-foreground truncate">
+                          <p className="text-xs text-muted-foreground break-words whitespace-pre-wrap">
                             {task.completion.remarks}
                           </p>
                         )}

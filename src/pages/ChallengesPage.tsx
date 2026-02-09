@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { format, addDays, eachDayOfInterval, isSameDay, parseISO, isValid } from 'date-fns';
+import { format, addDays, eachDayOfInterval, isSameDay, parseISO, isValid, isAfter, startOfDay } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useAudio } from '@/hooks/useAudio';
@@ -89,6 +89,39 @@ export const ChallengesPage = () => {
     enabled: !!user,
   });
 
+  // Auto-finalize expired active challenges
+  const finalizeMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: ChallengeStatus }) => {
+      const { error } = await supabase.from('challenges').update({ status }).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['challenges'] });
+    },
+  });
+
+  useEffect(() => {
+    if (!challenges.length || !dailyMarks) return;
+    const today = startOfDay(new Date());
+
+    challenges.forEach(challenge => {
+      if (challenge.status !== 'active') return;
+      const endDate = parseISO(challenge.end_date);
+      if (!isValid(endDate)) return;
+      
+      // If end_date has passed (today is after end_date)
+      if (isAfter(today, startOfDay(endDate))) {
+        const totalDays = durationDays[challenge.duration as ChallengeDuration];
+        const marks = dailyMarks.filter(m => m.challenge_id === challenge.id);
+        const markedCount = marks.length;
+        const threshold = Math.ceil(totalDays * 0.8);
+        const newStatus: ChallengeStatus = markedCount >= threshold ? 'completed' : 'failed';
+        finalizeMutation.mutate({ id: challenge.id, status: newStatus });
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [challenges, dailyMarks]);
+
   const createChallenge = useMutation({
     mutationFn: async () => {
       const days = durationDays[formData.duration];
@@ -117,14 +150,8 @@ export const ChallengesPage = () => {
     mutationFn: async ({ challengeId, date }: { challengeId: string; date: Date }) => {
       const today = new Date();
       const threeDaysAgo = addDays(today, -3);
-      
-      // Can only mark today and past 3 days, not future
-      if (date > today) {
-        throw new Error('Cannot mark future dates');
-      }
-      if (date < threeDaysAgo && !isSameDay(date, threeDaysAgo)) {
-        throw new Error('Can only mark last 3 days');
-      }
+      if (date > today) throw new Error('Cannot mark future dates');
+      if (date < threeDaysAgo && !isSameDay(date, threeDaysAgo)) throw new Error('Can only mark last 3 days');
       
       const { error } = await supabase.from('challenge_daily_marks').insert({
         challenge_id: challengeId,
@@ -146,14 +173,8 @@ export const ChallengesPage = () => {
     mutationFn: async ({ challengeId, date }: { challengeId: string; date: Date }) => {
       const today = new Date();
       const threeDaysAgo = addDays(today, -3);
-      
-      // Can only unmark today and past 3 days
-      if (date > today) {
-        throw new Error('Cannot unmark future dates');
-      }
-      if (date < threeDaysAgo && !isSameDay(date, threeDaysAgo)) {
-        throw new Error('Can only unmark last 3 days');
-      }
+      if (date > today) throw new Error('Cannot unmark future dates');
+      if (date < threeDaysAgo && !isSameDay(date, threeDaysAgo)) throw new Error('Can only unmark last 3 days');
       
       const { error } = await supabase
         .from('challenge_daily_marks')
@@ -173,7 +194,6 @@ export const ChallengesPage = () => {
     mutationFn: async (challengeId: string) => {
       const challenge = challenges.find(c => c.id === challengeId);
       if (!challenge) throw new Error('Challenge not found');
-      
       const { error } = await supabase
         .from('challenges')
         .update({ rescues_used: (challenge.rescues_used || 0) + 1 })
@@ -194,9 +214,7 @@ export const ChallengesPage = () => {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['challenges'] });
-      if (variables.status === 'completed') {
-        setShowCelebration(true);
-      }
+      if (variables.status === 'completed') setShowCelebration(true);
       toast.success('Challenge updated!');
     },
     onError: () => toast.error('Failed to update challenge'),
@@ -205,10 +223,9 @@ export const ChallengesPage = () => {
   const activeChallenges = challenges.filter(c => c.status === 'active');
   const completedChallenges = challenges.filter(c => c.status === 'completed');
   const failedChallenges = challenges.filter(c => c.status === 'failed');
+  const finishedChallenges = challenges.filter(c => c.status !== 'active');
 
-  const getChallengeMarks = (challengeId: string) => {
-    return dailyMarks.filter(m => m.challenge_id === challengeId);
-  };
+  const getChallengeMarks = (challengeId: string) => dailyMarks.filter(m => m.challenge_id === challengeId);
 
   const getChallengeDays = (challenge: ChallengeRow) => {
     const start = new Date(challenge.start_date);
@@ -217,21 +234,18 @@ export const ChallengesPage = () => {
   };
 
   const isDateMarked = (challengeId: string, date: Date) => {
-    const marks = getChallengeMarks(challengeId);
-    return marks.some(m => isSameDay(new Date(m.mark_date), date));
+    return getChallengeMarks(challengeId).some(m => isSameDay(new Date(m.mark_date), date));
   };
 
   const getMissedDays = (challenge: ChallengeRow) => {
     const marks = getChallengeMarks(challenge.id);
     const days = getChallengeDays(challenge);
     const today = new Date();
-    
     let missed = 0;
     for (const day of days) {
       if (day > today) continue;
-      if (isSameDay(day, today)) continue; // Don't count today as missed
-      const isMarked = marks.some(m => isSameDay(new Date(m.mark_date), day));
-      if (!isMarked) missed++;
+      if (isSameDay(day, today)) continue;
+      if (!marks.some(m => isSameDay(new Date(m.mark_date), day))) missed++;
     }
     return missed;
   };
@@ -240,14 +254,6 @@ export const ChallengesPage = () => {
     const rescuesUsed = challenge.rescues_used || 0;
     const rescuesAllowed = challenge.rescues_allowed || 1;
     return rescuesUsed < rescuesAllowed && getMissedDays(challenge) > 0;
-  };
-
-  // Check if challenge should be marked as failed (missed more days than allowed rescues)
-  const shouldFailChallenge = (challenge: ChallengeRow) => {
-    const missedDays = getMissedDays(challenge);
-    const rescuesUsed = challenge.rescues_used || 0;
-    const rescuesAllowed = challenge.rescues_allowed || 1;
-    return missedDays > rescuesAllowed - rescuesUsed;
   };
 
   const isChallengeComplete = (challenge: ChallengeRow) => {
@@ -287,21 +293,11 @@ export const ChallengesPage = () => {
             <div className="space-y-4 mt-4">
               <div>
                 <Label className="text-sm">Challenge Name</Label>
-                <Input
-                  value={formData.name}
-                  onChange={e => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="e.g., 30 Days of Coding"
-                  className="mt-1"
-                />
+                <Input value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} placeholder="e.g., 30 Days of Coding" className="mt-1" />
               </div>
               <div>
                 <Label className="text-sm">Description (optional)</Label>
-                <Textarea
-                  value={formData.description}
-                  onChange={e => setFormData({ ...formData, description: e.target.value })}
-                  placeholder="What's your goal?"
-                  className="mt-1"
-                />
+                <Textarea value={formData.description} onChange={e => setFormData({ ...formData, description: e.target.value })} placeholder="What's your goal?" className="mt-1" />
               </div>
               <div>
                 <Label className="text-sm">Duration</Label>
@@ -318,6 +314,10 @@ export const ChallengesPage = () => {
               <div className="p-3 rounded-lg bg-muted/50 text-xs sm:text-sm flex items-center gap-2">
                 <Shield className="h-4 w-4 text-primary flex-shrink-0" />
                 <span>You get 1 rescue to use if you miss a day!</span>
+              </div>
+              <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 text-xs sm:text-sm">
+                <p className="font-medium text-primary mb-1">📊 How success is calculated:</p>
+                <p className="text-muted-foreground">Mark at least <strong>80%</strong> of the days to succeed. After the duration ends, the challenge auto-finalizes.</p>
               </div>
               <Button onClick={() => { playClick(); createChallenge.mutate(); }} disabled={!formData.name} className="w-full">
                 Start Challenge
@@ -338,7 +338,6 @@ export const ChallengesPage = () => {
             <p className="text-xs sm:text-sm text-muted-foreground">Active</p>
           </div>
         </GlassCard>
-
         <GlassCard className="flex items-center gap-2 sm:gap-4 p-3 sm:p-4">
           <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-green-500/10 flex-shrink-0">
             <Trophy className="h-4 w-4 sm:h-6 sm:w-6 text-green-500" />
@@ -348,7 +347,6 @@ export const ChallengesPage = () => {
             <p className="text-xs sm:text-sm text-muted-foreground">Won</p>
           </div>
         </GlassCard>
-
         <GlassCard className="flex items-center gap-2 sm:gap-4 p-3 sm:p-4">
           <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-orange-500/10 flex-shrink-0">
             <Flame className="h-4 w-4 sm:h-6 sm:w-6 text-orange-500" />
@@ -387,27 +385,15 @@ export const ChallengesPage = () => {
                   const isComplete = isChallengeComplete(challenge);
                   
                   return (
-                    <motion.div
-                      key={challenge.id}
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, x: -100 }}
-                    >
+                    <motion.div key={challenge.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -100 }}>
                       <GlassCard className="p-3 sm:p-4">
                         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-4 mb-3 sm:mb-4">
                           <div className="min-w-0 flex-1">
                             <h3 className="text-base sm:text-lg font-semibold truncate">{challenge.name}</h3>
-                            {challenge.description && (
-                              <p className="text-xs sm:text-sm text-muted-foreground mt-1 line-clamp-2">{challenge.description}</p>
-                            )}
+                            {challenge.description && <p className="text-xs sm:text-sm text-muted-foreground mt-1 line-clamp-2">{challenge.description}</p>}
                           </div>
                           <div className="flex items-center gap-2 flex-shrink-0">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-8 w-8 p-0"
-                              onClick={() => setSelectedChallenge(challenge)}
-                            >
+                            <Button size="sm" variant="ghost" className="h-8 w-8 p-0" onClick={() => setSelectedChallenge(challenge)}>
                               <Eye className="h-4 w-4" />
                             </Button>
                             <span className="px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm bg-primary/10 text-primary flex items-center gap-1">
@@ -437,9 +423,6 @@ export const ChallengesPage = () => {
                               const isPast = day < today && !isTodayDate;
                               const isFuture = day > today;
                               const isWithinRange = !isFuture && day >= threeDaysAgo;
-                              
-                              // Can mark if not future and within range
-                              // Can unmark if marked and within range
                               const canMark = isWithinRange && !isMarked;
                               const canUnmark = isWithinRange && isMarked;
                               const canInteract = canMark || canUnmark;
@@ -448,29 +431,17 @@ export const ChallengesPage = () => {
                                 <button
                                   key={idx}
                                   onClick={() => {
-                                    if (isFuture) {
-                                      toast.error('Cannot mark future dates');
-                                      return;
-                                    }
-                                    if (!isWithinRange) {
-                                      toast.error('Can only modify last 3 days');
-                                      return;
-                                    }
-                                    if (isMarked) {
-                                      unmarkDay.mutate({ challengeId: challenge.id, date: day });
-                                    } else {
-                                      markDay.mutate({ challengeId: challenge.id, date: day });
-                                    }
+                                    if (isFuture) { toast.error('Cannot mark future dates'); return; }
+                                    if (!isWithinRange) { toast.error('Can only modify last 3 days'); return; }
+                                    if (isMarked) unmarkDay.mutate({ challengeId: challenge.id, date: day });
+                                    else markDay.mutate({ challengeId: challenge.id, date: day });
                                   }}
                                   disabled={isFuture}
                                   className={`w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex flex-col items-center justify-center text-[10px] sm:text-xs font-medium transition-all ${
-                                    isMarked 
-                                      ? 'bg-green-500 text-white' 
-                                      : isPast && !isMarked
-                                        ? 'bg-red-500/70 text-white'
-                                        : isTodayDate
-                                          ? 'bg-primary/20 text-primary ring-2 ring-primary'
-                                          : 'bg-muted text-muted-foreground'
+                                    isMarked ? 'bg-green-500 text-white' 
+                                    : isPast && !isMarked ? 'bg-red-500/70 text-white'
+                                    : isTodayDate ? 'bg-primary/20 text-primary ring-2 ring-primary'
+                                    : 'bg-muted text-muted-foreground'
                                   } ${canInteract ? 'hover:scale-110 cursor-pointer' : isFuture ? 'opacity-50 cursor-not-allowed' : 'cursor-default'}`}
                                 >
                                   <span>{format(day, 'd')}</span>
@@ -484,21 +455,12 @@ export const ChallengesPage = () => {
                         {/* Actions */}
                         <div className="flex gap-2 flex-wrap">
                           {isComplete && (
-                            <Button
-                              size="sm"
-                              className="gap-1 text-xs sm:text-sm"
-                              onClick={() => updateChallengeStatus.mutate({ id: challenge.id, status: 'completed' })}
-                            >
+                            <Button size="sm" className="gap-1 text-xs sm:text-sm" onClick={() => updateChallengeStatus.mutate({ id: challenge.id, status: 'completed' })}>
                               <Trophy className="h-3 w-3 sm:h-4 sm:w-4" /> Complete
                             </Button>
                           )}
                           {canUseRescue(challenge) && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="gap-1 text-xs sm:text-sm"
-                              onClick={() => useRescue.mutate(challenge.id)}
-                            >
+                            <Button size="sm" variant="outline" className="gap-1 text-xs sm:text-sm" onClick={() => useRescue.mutate(challenge.id)}>
                               <Shield className="h-3 w-3 sm:h-4 sm:w-4" /> Rescue
                             </Button>
                           )}
@@ -521,11 +483,7 @@ export const ChallengesPage = () => {
           ) : (
             <div className="space-y-2 sm:space-y-3">
               {completedChallenges.map(challenge => (
-                <GlassCard 
-                  key={challenge.id} 
-                  className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4 cursor-pointer hover:bg-muted/50 transition-colors"
-                  onClick={() => setSelectedChallenge(challenge)}
-                >
+                <GlassCard key={challenge.id} className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4 cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => setSelectedChallenge(challenge)}>
                   <CheckCircle className="h-5 w-5 sm:h-6 sm:w-6 text-green-500 flex-shrink-0" />
                   <div className="flex-1 min-w-0">
                     <h4 className="font-semibold text-sm sm:text-base truncate">{challenge.name}</h4>
@@ -541,8 +499,9 @@ export const ChallengesPage = () => {
         </TabsContent>
 
         <TabsContent value="records" className="mt-4 space-y-4">
+          {/* Summary Stats */}
           <GlassCard className="p-4">
-            <h3 className="font-semibold mb-4 text-sm sm:text-base">Your Records</h3>
+            <h3 className="font-semibold mb-4 text-sm sm:text-base">Summary</h3>
             <div className="space-y-3 sm:space-y-4">
               <div className="flex justify-between items-center text-sm">
                 <span className="text-muted-foreground">Total Challenges</span>
@@ -559,70 +518,82 @@ export const ChallengesPage = () => {
               <div className="flex justify-between items-center text-sm">
                 <span className="text-muted-foreground">Success Rate</span>
                 <span className="font-bold text-primary">
-                  {challenges.length > 0 
-                    ? Math.round((completedChallenges.length / (completedChallenges.length + failedChallenges.length || 1)) * 100)
+                  {finishedChallenges.length > 0
+                    ? Math.round((completedChallenges.length / finishedChallenges.length) * 100)
                     : 0}%
                 </span>
               </div>
             </div>
           </GlassCard>
 
-          {/* Detailed Records with Challenge Names */}
-          {completedChallenges.length > 0 && (
-            <GlassCard className="p-4">
-              <h3 className="font-semibold mb-3 text-sm sm:text-base flex items-center gap-2">
-                <Trophy className="h-4 w-4 text-green-500" />
-                Completed Challenges
-              </h3>
-              <div className="space-y-2">
-                {completedChallenges.map(challenge => (
-                  <div 
-                    key={challenge.id} 
-                    className="flex items-center gap-2 p-2 rounded-lg bg-green-500/10 cursor-pointer hover:bg-green-500/20 transition-colors"
-                    onClick={() => setSelectedChallenge(challenge)}
-                  >
-                    <CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0" />
-                    <span className="text-sm truncate flex-1">{challenge.name}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {safeFormatDate(challenge.updated_at, 'MMM d')}
-                    </span>
-                  </div>
-                ))}
+          {/* All Challenges Score Table */}
+          <GlassCard className="p-4">
+            <h3 className="font-semibold mb-3 text-sm sm:text-base flex items-center gap-2">
+              📋 All Challenge Records
+            </h3>
+            {finishedChallenges.length === 0 ? (
+              <p className="text-xs sm:text-sm text-muted-foreground text-center py-4">No finished challenges yet.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs sm:text-sm">
+                  <thead>
+                    <tr className="border-b border-muted">
+                      <th className="text-left py-2 px-1 text-muted-foreground font-medium">#</th>
+                      <th className="text-left py-2 px-1 text-muted-foreground font-medium">Challenge</th>
+                      <th className="text-left py-2 px-1 text-muted-foreground font-medium hidden sm:table-cell">Why</th>
+                      <th className="text-center py-2 px-1 text-muted-foreground font-medium">✅</th>
+                      <th className="text-center py-2 px-1 text-muted-foreground font-medium">❌</th>
+                      <th className="text-center py-2 px-1 text-muted-foreground font-medium">Result</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {finishedChallenges.map((challenge, index) => {
+                      const totalDays = durationDays[challenge.duration as ChallengeDuration];
+                      const markedCount = getChallengeMarks(challenge.id).length;
+                      const unmarkedCount = totalDays - markedCount;
+                      const isSuccess = challenge.status === 'completed';
+                      
+                      return (
+                        <tr key={challenge.id} className="border-b border-muted/50 hover:bg-muted/30 cursor-pointer" onClick={() => setSelectedChallenge(challenge)}>
+                          <td className="py-2 px-1 text-muted-foreground">{index + 1}</td>
+                          <td className="py-2 px-1 font-medium max-w-[120px] truncate">{challenge.name}</td>
+                          <td className="py-2 px-1 text-muted-foreground max-w-[150px] truncate hidden sm:table-cell">{challenge.description || '—'}</td>
+                          <td className="py-2 px-1 text-center font-medium text-green-500">{markedCount}</td>
+                          <td className="py-2 px-1 text-center font-medium text-red-500">{unmarkedCount}</td>
+                          <td className="py-2 px-1 text-center">
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-medium ${
+                              isSuccess ? 'bg-green-500/20 text-green-500' : 'bg-red-500/20 text-red-500'
+                            }`}>
+                              {isSuccess ? '🏆 Success' : '❌ Failed'}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
-            </GlassCard>
-          )}
+            )}
+          </GlassCard>
 
+          {/* Failed challenges with restart */}
           {failedChallenges.length > 0 && (
             <GlassCard className="p-4">
               <h3 className="font-semibold mb-3 text-sm sm:text-base flex items-center gap-2">
                 <XCircle className="h-4 w-4 text-red-500" />
-                Failed Challenges
+                Failed - Ready to Restart?
               </h3>
               <div className="space-y-2">
                 {failedChallenges.map(challenge => (
-                  <div 
-                    key={challenge.id} 
-                    className="flex items-center justify-between gap-2 p-2 rounded-lg bg-red-500/10 cursor-pointer hover:bg-red-500/20 transition-colors"
-                    onClick={() => setSelectedChallenge(challenge)}
-                  >
+                  <div key={challenge.id} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-red-500/10">
                     <div className="flex items-center gap-2 min-w-0 flex-1">
                       <XCircle className="h-4 w-4 text-red-500 flex-shrink-0" />
                       <span className="text-sm truncate">{challenge.name}</span>
                     </div>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 text-xs gap-1"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setFormData({ 
-                          name: challenge.name, 
-                          description: challenge.description || '', 
-                          duration: challenge.duration as ChallengeDuration 
-                        });
-                        setIsCreateOpen(true);
-                      }}
-                    >
+                    <Button size="sm" variant="ghost" className="h-7 text-xs gap-1" onClick={() => {
+                      setFormData({ name: challenge.name, description: challenge.description || '', duration: challenge.duration as ChallengeDuration });
+                      setIsCreateOpen(true);
+                    }}>
                       <RotateCcw className="h-3 w-3" /> Restart
                     </Button>
                   </div>
@@ -642,11 +613,7 @@ export const ChallengesPage = () => {
         totalDays={selectedChallenge ? durationDays[selectedChallenge.duration as ChallengeDuration] : 0}
         missedDays={selectedChallenge ? getMissedDays(selectedChallenge) : 0}
         onRestart={selectedChallenge?.status === 'failed' ? () => {
-          setFormData({ 
-            name: selectedChallenge.name, 
-            description: selectedChallenge.description || '', 
-            duration: selectedChallenge.duration as ChallengeDuration 
-          });
+          setFormData({ name: selectedChallenge.name, description: selectedChallenge.description || '', duration: selectedChallenge.duration as ChallengeDuration });
           setIsCreateOpen(true);
         } : undefined}
       />
