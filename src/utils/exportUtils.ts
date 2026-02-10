@@ -2,6 +2,15 @@ import { format } from 'date-fns';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
+const escapeHtml = (unsafe: string): string => {
+  return unsafe
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+};
+
 interface ExpenseData {
   id: string;
   amount: number;
@@ -72,7 +81,7 @@ export const exportToPDF = async (expenses: ExpenseData[], monthLabel: string) =
           <tr style="background-color: ${index % 2 === 0 ? '#ffffff' : '#f9f9f9'};">
             <td style="border: 1px solid #ddd; padding: 10px; color: #222222;">${format(new Date(exp.expense_date), 'dd/MM/yyyy')}</td>
             <td style="border: 1px solid #ddd; padding: 10px; text-transform: capitalize; color: #222222;">${exp.category}</td>
-            <td style="border: 1px solid #ddd; padding: 10px; color: #222222;">${exp.description || '-'}</td>
+            <td style="border: 1px solid #ddd; padding: 10px; color: #222222;">${escapeHtml(exp.description || '-')}</td>
             <td style="border: 1px solid #ddd; padding: 10px; text-align: right; color: #222222;">₹${exp.amount.toLocaleString()}</td>
           </tr>
         `).join('')}
