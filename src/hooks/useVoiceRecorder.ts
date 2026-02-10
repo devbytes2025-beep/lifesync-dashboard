@@ -114,12 +114,14 @@ export const useVoiceRecorder = (options?: UseVoiceRecorderOptions) => {
 
       if (uploadError) throw uploadError;
 
-      const { data: urlData } = supabase.storage
+      const { data: urlData, error: signedError } = await supabase.storage
         .from('user-uploads')
-        .getPublicUrl(fileName);
+        .createSignedUrl(fileName, 60 * 60 * 24 * 365);
 
-      options?.onRecordingComplete?.(urlData.publicUrl);
-      return urlData.publicUrl;
+      if (signedError) throw signedError;
+
+      options?.onRecordingComplete?.(urlData.signedUrl);
+      return urlData.signedUrl;
     } catch (error) {
       console.error('Error uploading voice note:', error);
       toast.error('Failed to upload voice note');

@@ -310,6 +310,7 @@ export const DiaryPage = () => {
                     fontFamily: getFontFamily(selectedFont),
                     textIndent: '1.5em',
                     lineHeight: '1.8',
+                    textAlign: 'justify' as const,
                   }}
                 />
                 <GrammarChecker
@@ -470,7 +471,7 @@ export const DiaryPage = () => {
                                 {format(new Date(entry.entry_date), 'MMM d')}
                               </span>
                             </div>
-                            <p className="text-xs sm:text-sm text-muted-foreground line-clamp-2">{entry.content}</p>
+                            <p className="text-xs sm:text-sm text-muted-foreground line-clamp-2" style={{ textAlign: 'justify' }}>{entry.content}</p>
                           </div>
                           <div className="flex gap-1 sm:gap-2 flex-shrink-0">
                             <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8" onClick={(e) => { e.stopPropagation(); setSelectedEntry(entry); setIsViewOpen(true); }}>
@@ -519,7 +520,7 @@ export const DiaryPage = () => {
                 </div>
               </DialogHeader>
               <div className="mt-4 prose dark:prose-invert max-w-none">
-                <p className="whitespace-pre-wrap text-sm sm:text-base leading-relaxed tracking-wide" style={{ textIndent: '1.5em' }}>
+                <p className="whitespace-pre-wrap text-sm sm:text-base leading-relaxed tracking-wide" style={{ textIndent: '1.5em', textAlign: 'justify' }}>
                   {selectedEntry.content}
                 </p>
               </div>
@@ -586,6 +587,7 @@ export const DiaryPage = () => {
                   fontFamily: getFontFamily(editFont),
                   textIndent: '1.5em',
                   lineHeight: '1.8',
+                  textAlign: 'justify' as const,
                 }}
               />
               <GrammarChecker
