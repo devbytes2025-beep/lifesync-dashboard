@@ -40,7 +40,6 @@ export const useGamification = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  // Fetch user gamification data
   const { data: gamification, isLoading: gamificationLoading } = useQuery({
     queryKey: ['user_gamification', user?.id],
     queryFn: async () => {
@@ -52,14 +51,12 @@ export const useGamification = () => {
       
       if (error) throw error;
       
-      // If no gamification record exists, create one
       if (!data) {
         const { data: newData, error: insertError } = await supabase
           .from('user_gamification')
           .insert({ user_id: user!.id })
           .select()
           .single();
-        
         if (insertError) throw insertError;
         return newData as UserGamification;
       }
@@ -69,7 +66,6 @@ export const useGamification = () => {
     enabled: !!user,
   });
 
-  // Fetch all badges
   const { data: allBadges = [] } = useQuery({
     queryKey: ['badges'],
     queryFn: async () => {
@@ -77,14 +73,12 @@ export const useGamification = () => {
         .from('badges')
         .select('*')
         .order('requirement_value', { ascending: true });
-      
       if (error) throw error;
       return data as Badge[];
     },
     enabled: !!user,
   });
 
-  // Fetch user's earned badges
   const { data: earnedBadges = [] } = useQuery({
     queryKey: ['user_badges', user?.id],
     queryFn: async () => {
@@ -92,14 +86,12 @@ export const useGamification = () => {
         .from('user_badges')
         .select('*, badges(*)')
         .eq('user_id', user!.id);
-      
       if (error) throw error;
       return data as UserBadge[];
     },
     enabled: !!user,
   });
 
-  // Fetch XP history
   const { data: xpHistory = [] } = useQuery({
     queryKey: ['xp_history', user?.id],
     queryFn: async () => {
@@ -109,57 +101,32 @@ export const useGamification = () => {
         .eq('user_id', user!.id)
         .order('created_at', { ascending: false })
         .limit(20);
-      
       if (error) throw error;
       return data as XPHistory[];
     },
     enabled: !!user,
   });
 
-  // Add XP mutation
+  // Server-side XP awarding via RPC
   const addXP = useMutation({
     mutationFn: async ({ amount, source, sourceId }: { amount: number; source: string; sourceId?: string }) => {
-      if (!user || !gamification) return;
+      if (!user) return;
 
-      // Add to history
-      await supabase.from('xp_history').insert({
-        user_id: user.id,
-        xp_amount: amount,
-        source,
-        source_id: sourceId,
+      const { data, error } = await supabase.rpc('award_xp', {
+        _user_id: user.id,
+        _amount: amount,
+        _source: source,
+        _source_id: sourceId || null,
       });
-
-      // Calculate new XP and level
-      const newTotalXP = gamification.total_xp + amount;
-      let newLevel = gamification.current_level;
-      let xpForNext = gamification.xp_for_next_level;
-
-      // Level up calculation (100 XP per level with 10% increase each level)
-      while (newTotalXP >= xpForNext) {
-        newLevel++;
-        xpForNext = Math.floor(100 * Math.pow(1.1, newLevel - 1));
-      }
-
-      // Update gamification
-      const { error } = await supabase
-        .from('user_gamification')
-        .update({
-          total_xp: newTotalXP,
-          current_level: newLevel,
-          xp_for_next_level: xpForNext,
-        })
-        .eq('user_id', user.id);
 
       if (error) throw error;
 
-      // Check if leveled up
-      if (newLevel > gamification.current_level) {
-        toast.success(`🎉 Level Up! You're now level ${newLevel}!`, {
-          duration: 4000,
-        });
+      const result = data as { new_total_xp: number; new_level: number; leveled_up: boolean };
+      if (result?.leveled_up) {
+        toast.success(`🎉 Level Up! You're now level ${result.new_level}!`, { duration: 4000 });
       }
 
-      return { newTotalXP, newLevel };
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user_gamification'] });
@@ -167,89 +134,55 @@ export const useGamification = () => {
     },
   });
 
-  // Award badge mutation
+  // Server-side badge awarding via RPC
   const awardBadge = useMutation({
     mutationFn: async (badge: Badge) => {
       if (!user) return;
 
-      // Check if already has badge
-      const alreadyHas = earnedBadges.some(eb => eb.badge_id === badge.id);
-      if (alreadyHas) return;
-
-      // Award badge
-      const { error } = await supabase.from('user_badges').insert({
-        user_id: user.id,
-        badge_id: badge.id,
+      const { data, error } = await supabase.rpc('award_badge', {
+        _user_id: user.id,
+        _badge_id: badge.id,
       });
 
       if (error) throw error;
 
-      // Update badge count
-      await supabase
-        .from('user_gamification')
-        .update({ total_badges: (gamification?.total_badges || 0) + 1 })
-        .eq('user_id', user.id);
-
-      // Award XP for badge
-      await addXP.mutateAsync({ amount: badge.xp_reward, source: 'badge', sourceId: badge.id });
-
-      toast.success(`🏆 Badge Earned: ${badge.icon} ${badge.name}!`, {
-        duration: 4000,
-      });
+      if (data === true) {
+        toast.success(`🏆 Badge Earned: ${badge.icon} ${badge.name}!`, { duration: 4000 });
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user_badges'] });
       queryClient.invalidateQueries({ queryKey: ['user_gamification'] });
+      queryClient.invalidateQueries({ queryKey: ['xp_history'] });
     },
   });
 
-  // Auto-check and award badges based on user stats
+  // Server-side badge checking via RPC
   const checkAndAwardBadges = async () => {
-    if (!user || !allBadges.length) return;
+    if (!user) return;
 
     try {
-      // Fetch total completions
-      const { count: totalCompletions } = await supabase
-        .from('task_completions')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', user.id);
+      const { data, error } = await supabase.rpc('check_and_award_badges', {
+        _user_id: user.id,
+      });
 
-      // Fetch best streak across all tasks
-      const { data: streakData } = await supabase
-        .from('tasks')
-        .select('best_streak')
-        .eq('user_id', user.id)
-        .order('best_streak', { ascending: false })
-        .limit(1);
+      if (error) throw error;
 
-      const bestStreak = streakData?.[0]?.best_streak || 0;
-
-      for (const badge of allBadges) {
-        const alreadyEarned = earnedBadges.some(eb => eb.badge_id === badge.id);
-        if (alreadyEarned) continue;
-
-        let qualifies = false;
-        if (badge.requirement_type === 'completions') {
-          qualifies = (totalCompletions || 0) >= badge.requirement_value;
-        } else if (badge.requirement_type === 'streak') {
-          qualifies = bestStreak >= badge.requirement_value;
-        }
-
-        if (qualifies) {
-          await awardBadge.mutateAsync(badge);
-        }
+      const result = data as { awarded_badges: string[] };
+      if (result?.awarded_badges?.length > 0) {
+        queryClient.invalidateQueries({ queryKey: ['user_badges'] });
+        queryClient.invalidateQueries({ queryKey: ['user_gamification'] });
+        queryClient.invalidateQueries({ queryKey: ['xp_history'] });
       }
     } catch (e) {
       console.error('Badge check error:', e);
     }
   };
 
-  // Calculate XP progress percentage
   const xpProgress = gamification
     ? ((gamification.total_xp % gamification.xp_for_next_level) / gamification.xp_for_next_level) * 100
     : 0;
 
-  // Get current XP within level
   const currentLevelXP = gamification
     ? gamification.total_xp % gamification.xp_for_next_level
     : 0;
