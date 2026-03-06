@@ -14,7 +14,7 @@ export interface Profile {
   gender?: string;
   date_of_birth?: string;
   bio?: string;
-  secret_key: string;
+  secret_key?: string;
   sound_enabled: boolean;
   dark_mode: boolean;
   notifications_enabled: boolean;

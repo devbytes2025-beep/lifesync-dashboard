@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { MiniCelebration } from '@/components/ui/Celebration';
 import { toast } from 'sonner';
 import { Moon, Sun, Volume2, VolumeX, Bell, BellOff, Download, Upload, Trash2, AlertTriangle, FileUp, LogOut } from 'lucide-react';
+import { ThemeCustomizer } from '@/components/settings/ThemeCustomizer';
 
 interface ExportData {
   exported_at: string;
@@ -230,7 +231,14 @@ export const SettingsPage = () => {
 
   const resetAllData = async () => {
     playClick();
-    if (resetKey !== profile?.secret_key) {
+    
+    // Server-side secret key validation
+    const { data: isValid, error: validateError } = await supabase.rpc('validate_secret_key', {
+      _user_id: user!.id,
+      _candidate_key: resetKey,
+    });
+
+    if (validateError || !isValid) {
       playError();
       toast.error('Invalid secret key');
       return;
@@ -281,6 +289,9 @@ export const SettingsPage = () => {
         <h1 className="text-2xl sm:text-3xl font-bold">Settings</h1>
         <p className="text-sm sm:text-base text-muted-foreground">Customize your experience</p>
       </div>
+
+      {/* Accent Color */}
+      <ThemeCustomizer />
 
       {/* Appearance */}
       <GlassCard className="p-3 sm:p-4">

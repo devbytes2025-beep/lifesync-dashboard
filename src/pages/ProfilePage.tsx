@@ -33,7 +33,7 @@ export const ProfilePage = () => {
     website: '',
     relationship_status: '',
   });
-  const [showSecretKey, setShowSecretKey] = useState(false);
+  // Secret key is no longer exposed to the client for security
   
   // Use auto-refreshing signed URL for avatar
   const { signedUrl: avatarUrl } = useSignedUrl(profile?.avatar_url);
@@ -368,27 +368,10 @@ export const ProfilePage = () => {
               <div>
                 <Label className="text-xs sm:text-sm">Secret Key</Label>
                 <p className="text-xs text-muted-foreground mb-2">
-                  Keep this key safe. You'll need it to reset your data.
+                  Your secret key is securely stored and never exposed. You'll need it to reset your data.
                 </p>
-                <div className="flex gap-2">
-                  <Input
-                    type={showSecretKey ? 'text' : 'password'}
-                    value={profile?.secret_key || ''}
-                    readOnly
-                    className="font-mono text-xs sm:text-sm"
-                  />
-                  <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        playClick();
-                        setShowSecretKey(!showSecretKey);
-                      }}
-                      className="flex-shrink-0 text-xs sm:text-sm"
-                    >
-                      {showSecretKey ? 'Hide' : 'Show'}
-                    </Button>
-                  </motion.div>
+                <div className="p-2 bg-muted/50 rounded-md">
+                  <p className="text-sm text-muted-foreground font-mono">••••••••••••••••</p>
                 </div>
               </div>
 

@@ -11,6 +11,7 @@ import { useEffect } from 'react';
 import { format } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
+import { applyAccentTheme, getStoredTheme } from '@/components/settings/ThemeCustomizer';
 
 export const AppLayout = () => {
   const { user, isLoading, isInitialized } = useAuth();
@@ -19,6 +20,11 @@ export const AppLayout = () => {
 
   // Initialize keyboard shortcuts
   useKeyboardShortcuts();
+
+  // Apply stored accent theme on mount
+  useEffect(() => {
+    applyAccentTheme(getStoredTheme());
+  }, []);
 
   useEffect(() => {
     const checkMoodForToday = async () => {
