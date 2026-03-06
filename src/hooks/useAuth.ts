@@ -61,7 +61,7 @@ export const useAuth = () => {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('*')
+        .select('id, username, email, avatar_url, bio, date_of_birth, gender, dark_mode, sound_enabled, notifications_enabled, secret_key, created_at, updated_at')
         .eq('id', userId)
         .single();
 

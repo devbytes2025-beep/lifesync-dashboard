@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { CheckCircle, XCircle, Lock, AlertTriangle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useGamification } from '@/hooks/useGamification';
 import { toast } from 'sonner';
 import { MoodType, moodEmojis } from '@/types';
 
@@ -37,6 +38,7 @@ export const CalendarTaskModal = ({
   mood
 }: CalendarTaskModalProps) => {
   const { user } = useAuth();
+  const { checkAndAwardBadges } = useGamification();
   const queryClient = useQueryClient();
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [remarks, setRemarks] = useState('');
@@ -81,12 +83,17 @@ export const CalendarTaskModal = ({
         }
       }
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ['task_completions'] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       setSelectedTaskId(null);
       setRemarks('');
       toast.success('Task marked as complete! 🎉');
+      try {
+        await checkAndAwardBadges();
+      } catch (e) {
+        console.log('Badge check failed:', e);
+      }
     },
     onError: () => toast.error('Failed to complete task'),
   });

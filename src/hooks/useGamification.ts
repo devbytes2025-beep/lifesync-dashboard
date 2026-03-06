@@ -203,6 +203,47 @@ export const useGamification = () => {
     },
   });
 
+  // Auto-check and award badges based on user stats
+  const checkAndAwardBadges = async () => {
+    if (!user || !allBadges.length) return;
+
+    try {
+      // Fetch total completions
+      const { count: totalCompletions } = await supabase
+        .from('task_completions')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', user.id);
+
+      // Fetch best streak across all tasks
+      const { data: streakData } = await supabase
+        .from('tasks')
+        .select('best_streak')
+        .eq('user_id', user.id)
+        .order('best_streak', { ascending: false })
+        .limit(1);
+
+      const bestStreak = streakData?.[0]?.best_streak || 0;
+
+      for (const badge of allBadges) {
+        const alreadyEarned = earnedBadges.some(eb => eb.badge_id === badge.id);
+        if (alreadyEarned) continue;
+
+        let qualifies = false;
+        if (badge.requirement_type === 'completions') {
+          qualifies = (totalCompletions || 0) >= badge.requirement_value;
+        } else if (badge.requirement_type === 'streak') {
+          qualifies = bestStreak >= badge.requirement_value;
+        }
+
+        if (qualifies) {
+          await awardBadge.mutateAsync(badge);
+        }
+      }
+    } catch (e) {
+      console.error('Badge check error:', e);
+    }
+  };
+
   // Calculate XP progress percentage
   const xpProgress = gamification
     ? ((gamification.total_xp % gamification.xp_for_next_level) / gamification.xp_for_next_level) * 100
@@ -223,5 +264,6 @@ export const useGamification = () => {
     currentLevelXP,
     addXP: addXP.mutateAsync,
     awardBadge: awardBadge.mutateAsync,
+    checkAndAwardBadges,
   };
 };
