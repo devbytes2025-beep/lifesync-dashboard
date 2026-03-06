@@ -760,11 +760,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      award_badge: {
+        Args: { _badge_id: string; _user_id: string }
+        Returns: boolean
+      }
+      award_xp: {
+        Args: {
+          _amount: number
+          _source: string
+          _source_id?: string
+          _user_id: string
+        }
+        Returns: Json
+      }
+      check_and_award_badges: { Args: { _user_id: string }; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      validate_secret_key: {
+        Args: { _candidate_key: string; _user_id: string }
         Returns: boolean
       }
     }
