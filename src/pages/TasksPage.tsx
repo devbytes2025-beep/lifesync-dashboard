@@ -31,7 +31,7 @@ type TaskCompletionRow = Database['public']['Tables']['task_completions']['Row']
 export const TasksPage = () => {
   const { user } = useAuth();
   const { playClick, playSuccess, playCelebration, playComplete, playPop } = useAudio();
-  const { addXP } = useGamification();
+  const { addXP, checkAndAwardBadges } = useGamification();
   const queryClient = useQueryClient();
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isCompleteOpen, setIsCompleteOpen] = useState(false);
@@ -153,6 +153,8 @@ export const TasksPage = () => {
       // Award XP for task completion
       try {
         await addXP({ amount: 10, source: 'task_completion' });
+        // Check if user qualifies for any new badges
+        await checkAndAwardBadges();
       } catch (e) {
         console.log('XP not awarded:', e);
       }
