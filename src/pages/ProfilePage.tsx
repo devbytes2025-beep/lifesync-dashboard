@@ -33,7 +33,7 @@ export const ProfilePage = () => {
     website: '',
     relationship_status: '',
   });
-  const [showSecretKey, setShowSecretKey] = useState(false);
+  // Secret key is no longer exposed to the client for security
   
   // Use auto-refreshing signed URL for avatar
   const { signedUrl: avatarUrl } = useSignedUrl(profile?.avatar_url);

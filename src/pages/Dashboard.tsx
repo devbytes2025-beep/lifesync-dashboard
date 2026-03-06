@@ -565,10 +565,16 @@ export const Dashboard = () => {
                   <p className="text-xs text-muted-foreground">View weekly/monthly summary of your progress</p>
                 </div>
               </div>
-              <Button onClick={() => setShowProgressReport(true)} className="gap-2 w-full sm:w-auto">
-                <TrendingUp className="h-4 w-4" />
-                View Report
-              </Button>
+              <div className="flex gap-2 w-full sm:w-auto">
+                <Button onClick={() => setShowWeeklyDigest(true)} variant="outline" className="gap-2 flex-1 sm:flex-none">
+                  <Zap className="h-4 w-4" />
+                  Weekly Digest
+                </Button>
+                <Button onClick={() => setShowProgressReport(true)} className="gap-2 flex-1 sm:flex-none">
+                  <TrendingUp className="h-4 w-4" />
+                  View Report
+                </Button>
+              </div>
             </div>
           </GlassCard>
         </motion.div>
@@ -576,10 +582,14 @@ export const Dashboard = () => {
         {/* Badges Section */}
         <BadgesDisplay maxDisplay={12} />
 
-        {/* Progress Report Modal */}
+        {/* Modals */}
         <ProgressReportModal 
           open={showProgressReport} 
           onClose={() => setShowProgressReport(false)} 
+        />
+        <WeeklyDigestModal
+          open={showWeeklyDigest}
+          onClose={() => setShowWeeklyDigest(false)}
         />
       </div>
     </PageTransition>
