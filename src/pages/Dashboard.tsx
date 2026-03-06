@@ -19,9 +19,11 @@ import { BadgesDisplay } from '@/components/gamification/BadgesDisplay';
 import { AffirmationCard } from '@/components/gamification/AffirmationCard';
 import { BrokenStreaksSection } from '@/components/dashboard/BrokenStreaksSection';
 import { ProgressReportModal } from '@/components/reports/ProgressReportModal';
+import { WeeklyDigestModal } from '@/components/dashboard/WeeklyDigestModal';
 
 export const Dashboard = () => {
   const [showProgressReport, setShowProgressReport] = useState(false);
+  const [showWeeklyDigest, setShowWeeklyDigest] = useState(false);
   const { profile } = useAuth();
   const { tasks, todos, expenses, mood, challenges, diary, isLoading } = useDashboardData();
   const now = new Date();
