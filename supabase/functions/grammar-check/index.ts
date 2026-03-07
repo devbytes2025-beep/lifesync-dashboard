@@ -61,15 +61,22 @@ serve(async (req) => {
           messages: [
             {
               role: "system",
-              content: `You are an English grammar checker. Analyze the given text for grammatical errors, spelling mistakes, and suggest corrections. 
-              
+              content: `You are a precise English grammar and spelling checker. Analyze the given text very carefully word by word.
+
 You MUST respond using the check_grammar tool.
 
 Rules:
-- Only flag genuine errors, not stylistic preferences
-- Keep corrections minimal and precise
-- Provide the full corrected text as well
-- If the text has no errors, return empty corrections array and the original text as correctedText`,
+- Read every single word carefully before making suggestions
+- Only flag genuine grammatical errors, spelling mistakes, incorrect verb tenses, subject-verb disagreement, wrong word usage, and punctuation errors
+- Do NOT flag informal/casual writing style, slang used intentionally, or stylistic choices
+- Do NOT flag contractions (e.g. "don't", "can't") as errors
+- Do NOT suggest changes that alter the author's intended meaning
+- The "original" field must be the EXACT text from the input — copy it character for character
+- The "suggestion" field must be the minimal correction needed
+- The "reason" field must clearly explain the specific grammar rule violated
+- Provide the full corrected text with all corrections applied
+- If the text has no genuine errors, return empty corrections array and the original text as correctedText
+- Be conservative: when in doubt, do NOT flag it`,
             },
             {
               role: "user",

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { SpellCheck, Check, AlertTriangle, Loader2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { SpellCheck, Check, AlertTriangle, Loader2, CheckCheck } from 'lucide-react';
 
 interface GrammarCorrection {
   original: string;
@@ -19,7 +19,7 @@ interface GrammarCheckerProps {
 export const GrammarChecker = ({ text, onApplyCorrection }: GrammarCheckerProps) => {
   const [isChecking, setIsChecking] = useState(false);
   const [corrections, setCorrections] = useState<GrammarCorrection[]>([]);
-  const [correctedText, setCorrectedText] = useState('');
+  const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
   const [hasChecked, setHasChecked] = useState(false);
 
   const checkGrammar = async () => {
@@ -30,6 +30,7 @@ export const GrammarChecker = ({ text, onApplyCorrection }: GrammarCheckerProps)
 
     setIsChecking(true);
     setHasChecked(false);
+    setSelectedIndices(new Set());
 
     try {
       const { data, error } = await supabase.functions.invoke('grammar-check', {
@@ -43,12 +44,15 @@ export const GrammarChecker = ({ text, onApplyCorrection }: GrammarCheckerProps)
         return;
       }
 
-      setCorrections(data.corrections || []);
-      setCorrectedText(data.correctedText || text);
+      const corrs: GrammarCorrection[] = data.corrections || [];
+      setCorrections(corrs);
       setHasChecked(true);
 
-      if (!data.corrections?.length) {
+      if (!corrs.length) {
         toast.success('No grammar errors found! ✨');
+      } else {
+        // Select all by default
+        setSelectedIndices(new Set(corrs.map((_, i) => i)));
       }
     } catch (err) {
       console.error('Grammar check failed:', err);
@@ -58,12 +62,58 @@ export const GrammarChecker = ({ text, onApplyCorrection }: GrammarCheckerProps)
     }
   };
 
-  const applyAll = () => {
-    onApplyCorrection(correctedText);
+  const toggleSelection = (index: number) => {
+    setSelectedIndices(prev => {
+      const next = new Set(prev);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    if (selectedIndices.size === corrections.length) {
+      setSelectedIndices(new Set());
+    } else {
+      setSelectedIndices(new Set(corrections.map((_, i) => i)));
+    }
+  };
+
+  const applySelected = () => {
+    if (selectedIndices.size === 0) {
+      toast.error('Please select at least one correction to apply');
+      return;
+    }
+
+    let result = text;
+    // Apply in reverse order of appearance to preserve positions
+    const sorted = Array.from(selectedIndices)
+      .map(i => corrections[i])
+      .sort((a, b) => {
+        const posA = result.lastIndexOf(a.original);
+        const posB = result.lastIndexOf(b.original);
+        return posB - posA; // reverse order
+      });
+
+    for (const c of sorted) {
+      const idx = result.lastIndexOf(c.original);
+      if (idx !== -1) {
+        result = result.substring(0, idx) + c.suggestion + result.substring(idx + c.original.length);
+      }
+    }
+
+    onApplyCorrection(result);
     setCorrections([]);
     setHasChecked(false);
-    toast.success('All corrections applied!');
+    setSelectedIndices(new Set());
+    toast.success(
+      selectedIndices.size === corrections.length
+        ? 'All corrections applied!'
+        : `${selectedIndices.size} correction${selectedIndices.size > 1 ? 's' : ''} applied!`
+    );
   };
+
+  const allSelected = corrections.length > 0 && selectedIndices.size === corrections.length;
 
   return (
     <div className="space-y-2">
@@ -90,28 +140,53 @@ export const GrammarChecker = ({ text, onApplyCorrection }: GrammarCheckerProps)
               <AlertTriangle className="h-3.5 w-3.5" />
               {corrections.length} suggestion{corrections.length > 1 ? 's' : ''} found
             </p>
-            <Button
-              type="button"
-              size="sm"
-              onClick={applyAll}
-              className="h-7 text-xs gap-1"
-            >
-              <Check className="h-3 w-3" /> Apply All
-            </Button>
-          </div>
-          <div className="space-y-1.5 max-h-[150px] overflow-y-auto">
-            {corrections.map((c, i) => (
-              <div
-                key={i}
-                className="text-xs p-2 rounded bg-background/80 space-y-0.5"
+            <div className="flex items-center gap-1.5">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={toggleAll}
+                className="h-7 text-xs gap-1 px-2"
               >
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="line-through text-red-500">{c.original}</span>
-                  <span className="text-muted-foreground">→</span>
-                  <span className="text-green-600 dark:text-green-400 font-medium">{c.suggestion}</span>
+                <CheckCheck className="h-3 w-3" />
+                {allSelected ? 'Deselect All' : 'Select All'}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                onClick={applySelected}
+                disabled={selectedIndices.size === 0}
+                className="h-7 text-xs gap-1"
+              >
+                <Check className="h-3 w-3" />
+                Apply {selectedIndices.size === corrections.length ? 'All' : `(${selectedIndices.size})`}
+              </Button>
+            </div>
+          </div>
+          <div className="space-y-1.5 max-h-[200px] overflow-y-auto">
+            {corrections.map((c, i) => (
+              <label
+                key={i}
+                className={`flex items-start gap-2 text-xs p-2 rounded cursor-pointer transition-colors ${
+                  selectedIndices.has(i)
+                    ? 'bg-primary/5 border border-primary/20'
+                    : 'bg-background/80 border border-transparent'
+                }`}
+              >
+                <Checkbox
+                  checked={selectedIndices.has(i)}
+                  onCheckedChange={() => toggleSelection(i)}
+                  className="mt-0.5 h-3.5 w-3.5"
+                />
+                <div className="space-y-0.5 flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="line-through text-red-500">{c.original}</span>
+                    <span className="text-muted-foreground">→</span>
+                    <span className="text-green-600 dark:text-green-400 font-medium">{c.suggestion}</span>
+                  </div>
+                  <p className="text-muted-foreground text-[11px]">{c.reason}</p>
                 </div>
-                <p className="text-muted-foreground text-[11px]">{c.reason}</p>
-              </div>
+              </label>
             ))}
           </div>
         </div>
