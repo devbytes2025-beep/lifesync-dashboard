@@ -1,54 +1,26 @@
- import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { format } from 'date-fns';
+import { format, formatDistanceToNow } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { Monitor, Smartphone, Tablet, Globe, Trash2, LogOut, Shield } from 'lucide-react';
+import { Monitor, Smartphone, Tablet, Globe, Trash2, LogOut, Shield, Chrome, Laptop } from 'lucide-react';
 import { Database } from '@/integrations/supabase/types';
- import { DeleteConfirmDialog } from '@/components/ui/DeleteConfirmDialog';
+import { DeleteConfirmDialog } from '@/components/ui/DeleteConfirmDialog';
 
 type SessionRow = Database['public']['Tables']['sessions']['Row'];
+
+const SESSION_ID_KEY = 'lifesync_session_id';
 
 export const SessionsPage = () => {
   const { user, signOut } = useAuth();
   const queryClient = useQueryClient();
-   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
 
-  useEffect(() => {
-    const createOrUpdateSession = async () => {
-      if (!user) return;
-      
-      const deviceName = getDeviceName();
-      
-      const { data: existingSession } = await supabase
-        .from('sessions')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('device_name', deviceName)
-        .eq('is_active', true)
-        .single();
-      
-      if (existingSession) {
-        await supabase
-          .from('sessions')
-          .update({ last_activity: new Date().toISOString() })
-          .eq('id', existingSession.id);
-      } else {
-        await supabase.from('sessions').insert({
-          user_id: user.id,
-          device_name: deviceName,
-        });
-      }
-      
-      queryClient.invalidateQueries({ queryKey: ['sessions'] });
-    };
-
-    createOrUpdateSession();
-  }, [user]);
+  const currentSessionId = localStorage.getItem(SESSION_ID_KEY);
 
   const { data: sessions = [], isLoading } = useQuery({
     queryKey: ['sessions'],
@@ -61,15 +33,22 @@ export const SessionsPage = () => {
       return data as SessionRow[];
     },
     enabled: !!user,
+    refetchInterval: 30000, // Refresh every 30s for accuracy
   });
 
   const endSession = useMutation({
     mutationFn: async (sessionId: string) => {
       const { error } = await supabase
         .from('sessions')
-        .update({ is_active: false })
+        .update({ is_active: false, last_activity: new Date().toISOString() })
         .eq('id', sessionId);
       if (error) throw error;
+
+      // If ending current session, also sign out
+      if (sessionId === currentSessionId) {
+        localStorage.removeItem(SESSION_ID_KEY);
+        await signOut();
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sessions'] });
@@ -82,9 +61,10 @@ export const SessionsPage = () => {
     mutationFn: async () => {
       const { error } = await supabase
         .from('sessions')
-        .update({ is_active: false })
+        .update({ is_active: false, last_activity: new Date().toISOString() })
         .eq('user_id', user!.id);
       if (error) throw error;
+      localStorage.removeItem(SESSION_ID_KEY);
     },
     onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ['sessions'] });
@@ -102,7 +82,9 @@ export const SessionsPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold">Sessions</h1>
-          <p className="text-sm sm:text-base text-muted-foreground">Manage your active sessions</p>
+          <p className="text-sm sm:text-base text-muted-foreground">
+            Manage your active sessions across devices. Inactive sessions auto-logout after 30 minutes.
+          </p>
         </div>
         <Button
           variant="destructive"
@@ -149,40 +131,52 @@ export const SessionsPage = () => {
         ) : (
           <div className="space-y-2 sm:space-y-3">
             <AnimatePresence>
-              {activeSessions.map(session => (
-                <motion.div
-                  key={session.id}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 20 }}
-                >
-                  <GlassCard className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4">
-                    <div className="flex-shrink-0">
-                      {getDeviceIcon(session.device_name || '')}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-sm sm:text-base truncate">{session.device_name || 'Unknown Device'}</p>
-                      <p className="text-xs sm:text-sm text-muted-foreground truncate">
-                        Last: {format(new Date(session.last_activity || session.created_at), 'MMM d, HH:mm')}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      <span className="hidden sm:flex items-center gap-1 text-green-500 text-xs sm:text-sm">
-                        <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-                        Active
-                      </span>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-destructive h-8 w-8"
-                         onClick={() => setDeleteId(session.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </GlassCard>
-                </motion.div>
-              ))}
+              {activeSessions.map(session => {
+                const isCurrent = session.id === currentSessionId;
+                return (
+                  <motion.div
+                    key={session.id}
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 20 }}
+                  >
+                    <GlassCard className={`flex items-center gap-3 sm:gap-4 p-3 sm:p-4 ${isCurrent ? 'ring-2 ring-primary' : ''}`}>
+                      <div className="flex-shrink-0">
+                        {getDeviceIcon(session.device_name || '')}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium text-sm sm:text-base truncate">
+                            {session.device_name || 'Unknown Device'}
+                          </p>
+                          {isCurrent && (
+                            <span className="text-[10px] sm:text-xs bg-primary text-primary-foreground px-1.5 py-0.5 rounded-full font-medium flex-shrink-0">
+                              This device
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs sm:text-sm text-muted-foreground truncate">
+                          Last active: {formatDistanceToNow(new Date(session.last_activity || session.created_at), { addSuffix: true })}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <span className="hidden sm:flex items-center gap-1 text-green-500 text-xs sm:text-sm">
+                          <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+                          Active
+                        </span>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="text-destructive h-8 w-8"
+                          onClick={() => setDeleteId(session.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </GlassCard>
+                  </motion.div>
+                );
+              })}
             </AnimatePresence>
           </div>
         )}
@@ -210,38 +204,33 @@ export const SessionsPage = () => {
           </div>
         </div>
       )}
-       
-       {/* Delete Confirmation Dialog */}
-       <DeleteConfirmDialog
-         open={!!deleteId}
-         onOpenChange={(open) => !open && setDeleteId(null)}
-         onConfirm={() => {
-           if (deleteId) {
-             endSession.mutate(deleteId);
-             setDeleteId(null);
-           }
-         }}
-         title="End Session"
-         description="Are you sure you want to end this session? The device will be logged out."
-       />
-     </div>
+
+      <DeleteConfirmDialog
+        open={!!deleteId}
+        onOpenChange={(open) => !open && setDeleteId(null)}
+        onConfirm={() => {
+          if (deleteId) {
+            endSession.mutate(deleteId);
+            setDeleteId(null);
+          }
+        }}
+        title="End Session"
+        description={
+          deleteId === currentSessionId
+            ? "This is your current session. Ending it will log you out immediately."
+            : "Are you sure you want to end this session? The device will be logged out."
+        }
+      />
+    </div>
   );
 };
 
-function getDeviceName() {
-  const ua = navigator.userAgent;
-  if (/mobile/i.test(ua)) return 'Mobile Device';
-  if (/tablet/i.test(ua)) return 'Tablet';
-  if (/windows/i.test(ua)) return 'Windows PC';
-  if (/mac/i.test(ua)) return 'Mac';
-  if (/linux/i.test(ua)) return 'Linux PC';
-  return 'Web Browser';
-}
-
 function getDeviceIcon(deviceName: string) {
   const name = deviceName.toLowerCase();
-  if (name.includes('mobile')) return <Smartphone className="h-8 w-8 sm:h-10 sm:w-10 text-muted-foreground" />;
-  if (name.includes('tablet')) return <Tablet className="h-8 w-8 sm:h-10 sm:w-10 text-muted-foreground" />;
+  if (name.includes('mobile') || name.includes('android') || name.includes('ios'))
+    return <Smartphone className="h-8 w-8 sm:h-10 sm:w-10 text-muted-foreground" />;
+  if (name.includes('tablet') || name.includes('ipad'))
+    return <Tablet className="h-8 w-8 sm:h-10 sm:w-10 text-muted-foreground" />;
   return <Monitor className="h-8 w-8 sm:h-10 sm:w-10 text-muted-foreground" />;
 }
 

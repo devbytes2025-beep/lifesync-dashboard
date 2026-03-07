@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { FullPageLoader } from '@/components/ui/LoadingSpinner';
 import { useAppStore } from '@/store/appStore';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
+import { useSessionTracker } from '@/hooks/useSessionTracker';
 import { useEffect } from 'react';
 import { format } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
@@ -20,6 +21,9 @@ export const AppLayout = () => {
 
   // Initialize keyboard shortcuts
   useKeyboardShortcuts();
+  
+  // Initialize session tracking & auto-logout
+  useSessionTracker();
 
   // Apply stored accent theme on mount
   useEffect(() => {
