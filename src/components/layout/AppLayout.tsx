@@ -21,6 +21,9 @@ export const AppLayout = () => {
 
   // Initialize keyboard shortcuts
   useKeyboardShortcuts();
+  
+  // Initialize session tracking & auto-logout
+  useSessionTracker();
 
   // Apply stored accent theme on mount
   useEffect(() => {
