@@ -11,14 +11,12 @@ function getDetailedDeviceInfo(): string {
   let browser = 'Unknown Browser';
   let os = 'Unknown OS';
 
-  // Detect browser
   if (ua.includes('Firefox/')) browser = 'Firefox';
   else if (ua.includes('Edg/')) browser = 'Edge';
   else if (ua.includes('OPR/') || ua.includes('Opera/')) browser = 'Opera';
   else if (ua.includes('Chrome/') && !ua.includes('Edg/')) browser = 'Chrome';
   else if (ua.includes('Safari/') && !ua.includes('Chrome/')) browser = 'Safari';
 
-  // Detect OS
   if (ua.includes('Windows NT 10')) os = 'Windows 10/11';
   else if (ua.includes('Windows NT')) os = 'Windows';
   else if (ua.includes('Mac OS X')) os = 'macOS';
@@ -26,7 +24,6 @@ function getDetailedDeviceInfo(): string {
   else if (ua.includes('iPhone') || ua.includes('iPad')) os = 'iOS';
   else if (ua.includes('Linux')) os = 'Linux';
 
-  // Detect device type
   let deviceType = 'Desktop';
   if (/Mobi|Android/i.test(ua)) deviceType = 'Mobile';
   else if (/Tablet|iPad/i.test(ua)) deviceType = 'Tablet';
@@ -39,6 +36,7 @@ export const useSessionTracker = () => {
   const inactivityTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activityIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastActivityRef = useRef<number>(Date.now());
+  const sessionCreatedRef = useRef(false);
 
   const endCurrentSession = useCallback(async () => {
     const sessionId = localStorage.getItem(SESSION_ID_KEY);
@@ -63,9 +61,10 @@ export const useSessionTracker = () => {
     inactivityTimerRef.current = setTimeout(autoLogout, INACTIVITY_TIMEOUT);
   }, [autoLogout]);
 
-  // Create session on login
+  // Create session on login - ONE session per browser tab
   useEffect(() => {
-    if (!user) return;
+    if (!user || sessionCreatedRef.current) return;
+    sessionCreatedRef.current = true;
 
     const createSession = async () => {
       const existingSessionId = localStorage.getItem(SESSION_ID_KEY);
@@ -90,6 +89,15 @@ export const useSessionTracker = () => {
         }
       }
 
+      // Deactivate ALL other active sessions for this user first
+      // This ensures only ONE active session per user at a time
+      // If you want multi-device, remove this block
+      await supabase
+        .from('sessions')
+        .update({ is_active: false, last_activity: new Date().toISOString() })
+        .eq('user_id', user.id)
+        .eq('is_active', true);
+
       // Create new session
       const deviceName = getDetailedDeviceInfo();
       const { data: newSession } = await supabase
@@ -109,11 +117,18 @@ export const useSessionTracker = () => {
     createSession();
   }, [user]);
 
+  // Reset ref when user changes (logout/login cycle)
+  useEffect(() => {
+    if (!user) {
+      sessionCreatedRef.current = false;
+    }
+  }, [user]);
+
   // Activity tracking & inactivity auto-logout
   useEffect(() => {
     if (!user) return;
 
-    const activityEvents = ['mousedown', 'keydown', 'scroll', 'touchstart', 'mousemove'];
+    const activityEvents = ['mousedown', 'keydown', 'scroll', 'touchstart'];
     const handleActivity = () => resetInactivityTimer();
 
     activityEvents.forEach((e) => window.addEventListener(e, handleActivity, { passive: true }));
@@ -137,16 +152,15 @@ export const useSessionTracker = () => {
     };
   }, [user, resetInactivityTimer]);
 
-  // End session on page close/refresh  
+  // Update last_activity on page close
   useEffect(() => {
     if (!user) return;
 
     const handleBeforeUnload = () => {
       const sessionId = localStorage.getItem(SESSION_ID_KEY);
       if (sessionId) {
-        // Use sendBeacon for reliable delivery during page unload
         const url = `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/sessions?id=eq.${sessionId}`;
-        const body = JSON.stringify({ last_activity: new Date().toISOString() });
+        const body = JSON.stringify({ is_active: false, last_activity: new Date().toISOString() });
         navigator.sendBeacon(
           url,
           new Blob([body], { type: 'application/json' })

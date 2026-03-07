@@ -7,7 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { Monitor, Smartphone, Tablet, Globe, Trash2, LogOut, Shield, Chrome, Laptop } from 'lucide-react';
+import { Monitor, Smartphone, Tablet, Globe, Trash2, LogOut, Shield, History } from 'lucide-react';
 import { Database } from '@/integrations/supabase/types';
 import { DeleteConfirmDialog } from '@/components/ui/DeleteConfirmDialog';
 
@@ -19,6 +19,7 @@ export const SessionsPage = () => {
   const { user, signOut } = useAuth();
   const queryClient = useQueryClient();
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   const currentSessionId = localStorage.getItem(SESSION_ID_KEY);
 
@@ -33,7 +34,7 @@ export const SessionsPage = () => {
       return data as SessionRow[];
     },
     enabled: !!user,
-    refetchInterval: 30000, // Refresh every 30s for accuracy
+    refetchInterval: 30000,
   });
 
   const endSession = useMutation({
@@ -44,7 +45,6 @@ export const SessionsPage = () => {
         .eq('id', sessionId);
       if (error) throw error;
 
-      // If ending current session, also sign out
       if (sessionId === currentSessionId) {
         localStorage.removeItem(SESSION_ID_KEY);
         await signOut();
@@ -74,6 +74,23 @@ export const SessionsPage = () => {
     onError: () => toast.error('Failed to end sessions'),
   });
 
+  const clearHistory = useMutation({
+    mutationFn: async () => {
+      // Delete all inactive sessions from DB
+      const { error } = await supabase
+        .from('sessions')
+        .delete()
+        .eq('user_id', user!.id)
+        .eq('is_active', false);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sessions'] });
+      toast.success('Session history cleared');
+    },
+    onError: () => toast.error('Failed to clear history'),
+  });
+
   const activeSessions = sessions.filter(s => s.is_active);
   const inactiveSessions = sessions.filter(s => !s.is_active);
 
@@ -83,7 +100,7 @@ export const SessionsPage = () => {
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold">Sessions</h1>
           <p className="text-sm sm:text-base text-muted-foreground">
-            Manage your active sessions across devices. Inactive sessions auto-logout after 30 minutes.
+            Manage your active sessions. Inactive sessions auto-logout after 30 minutes.
           </p>
         </div>
         <Button
@@ -185,7 +202,17 @@ export const SessionsPage = () => {
       {/* Session History */}
       {inactiveSessions.length > 0 && (
         <div>
-          <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4 text-muted-foreground">Session History</h3>
+          <div className="flex items-center justify-between mb-3 sm:mb-4">
+            <h3 className="text-base sm:text-lg font-semibold text-muted-foreground">Session History</h3>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2 text-destructive border-destructive/30 hover:bg-destructive/10"
+              onClick={() => setShowClearConfirm(true)}
+            >
+              <History className="h-3.5 w-3.5" /> Clear All History
+            </Button>
+          </div>
           <div className="space-y-2 sm:space-y-3">
             {inactiveSessions.slice(0, 10).map(session => (
               <GlassCard key={session.id} className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4 opacity-60">
@@ -205,6 +232,7 @@ export const SessionsPage = () => {
         </div>
       )}
 
+      {/* End session confirm */}
       <DeleteConfirmDialog
         open={!!deleteId}
         onOpenChange={(open) => !open && setDeleteId(null)}
@@ -220,6 +248,19 @@ export const SessionsPage = () => {
             ? "This is your current session. Ending it will log you out immediately."
             : "Are you sure you want to end this session? The device will be logged out."
         }
+      />
+
+      {/* Clear history confirm */}
+      <DeleteConfirmDialog
+        open={showClearConfirm}
+        onOpenChange={setShowClearConfirm}
+        onConfirm={() => {
+          clearHistory.mutate();
+          setShowClearConfirm(false);
+        }}
+        title="Clear Session History"
+        description="This will permanently delete all inactive session records from the server. Active sessions will not be affected."
+        confirmText="Clear History"
       />
     </div>
   );
