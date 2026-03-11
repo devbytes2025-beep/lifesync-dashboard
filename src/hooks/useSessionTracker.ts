@@ -89,16 +89,7 @@ export const useSessionTracker = () => {
         }
       }
 
-      // Deactivate ALL other active sessions for this user first
-      // This ensures only ONE active session per user at a time
-      // If you want multi-device, remove this block
-      await supabase
-        .from('sessions')
-        .update({ is_active: false, last_activity: new Date().toISOString() })
-        .eq('user_id', user.id)
-        .eq('is_active', true);
-
-      // Create new session
+      // Create new session (allow multiple devices)
       const deviceName = getDetailedDeviceInfo();
       const { data: newSession } = await supabase
         .from('sessions')
