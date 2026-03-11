@@ -141,15 +141,16 @@ export const useAuth = () => {
 
   const signOut = async () => {
     try {
-      // End the current session before signing out
-      const sessionId = localStorage.getItem('lifesync_session_id');
-      if (sessionId) {
+      // Force-end ALL active sessions for this user
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      if (currentUser) {
         await supabase
           .from('sessions')
           .update({ is_active: false, last_activity: new Date().toISOString() })
-          .eq('id', sessionId);
-        localStorage.removeItem('lifesync_session_id');
+          .eq('user_id', currentUser.id)
+          .eq('is_active', true);
       }
+      localStorage.removeItem('lifesync_session_id');
       
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
