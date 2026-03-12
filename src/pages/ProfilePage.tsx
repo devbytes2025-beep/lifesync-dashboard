@@ -22,6 +22,7 @@ export const ProfilePage = () => {
   const { playClick, playSuccess } = useAudio();
   const queryClient = useQueryClient();
   const [uploading, setUploading] = useState(false);
+  const [showSecretKey, setShowSecretKey] = useState(false);
   const [formData, setFormData] = useState({
     username: '',
     bio: '',
