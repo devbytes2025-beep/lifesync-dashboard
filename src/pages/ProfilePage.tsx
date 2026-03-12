@@ -376,14 +376,32 @@ export const ProfilePage = () => {
                 <div className="flex items-center gap-2">
                   <div className="flex-1 p-2 bg-muted/50 rounded-md">
                     <p className="text-sm text-muted-foreground font-mono break-all">
-                      {showSecretKey ? (profile?.secret_key || '—') : '••••••••••••••••'}
+                      {showSecretKey ? (secretKey || '—') : '••••••••••••••••'}
                     </p>
                   </div>
                   <Button
                     variant="ghost"
                     size="icon"
                     className="shrink-0"
-                    onClick={() => setShowSecretKey(!showSecretKey)}
+                    disabled={loadingKey}
+                    onClick={async () => {
+                      if (!showSecretKey && !secretKey && user) {
+                        setLoadingKey(true);
+                        const { data, error } = await supabase
+                          .from('profiles')
+                          .select('secret_key')
+                          .eq('id', user.id)
+                          .single();
+                        setLoadingKey(false);
+                        if (!error && data) {
+                          setSecretKey(data.secret_key);
+                        } else {
+                          toast.error('Failed to fetch secret key');
+                          return;
+                        }
+                      }
+                      setShowSecretKey(!showSecretKey);
+                    }}
                     title={showSecretKey ? 'Hide' : 'Reveal'}
                   >
                     {showSecretKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -393,14 +411,17 @@ export const ProfilePage = () => {
                     size="icon"
                     className="shrink-0"
                     onClick={() => {
-                      if (profile?.secret_key) {
-                        navigator.clipboard.writeText(profile.secret_key);
+                      if (secretKey) {
+                        navigator.clipboard.writeText(secretKey);
                         toast.success('Secret key copied!');
+                      } else {
+                        toast.error('Reveal the key first');
                       }
                     }}
                     title="Copy"
                   >
                     <Copy className="h-4 w-4" />
+                  </Button>
                   </Button>
                 </div>
               </div>
