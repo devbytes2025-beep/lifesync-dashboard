@@ -388,24 +388,19 @@ export const ProfilePage = () => {
                     variant="ghost"
                     size="icon"
                     className="shrink-0"
-                    disabled={loadingKey}
-                    onClick={async () => {
-                      if (!showSecretKey && !secretKey && user) {
-                        setLoadingKey(true);
-                        const { data, error } = await supabase
-                          .from('profiles')
-                          .select('secret_key')
-                          .eq('id', user.id)
-                          .single();
-                        setLoadingKey(false);
-                        if (!error && data) {
-                          setSecretKey(data.secret_key);
-                        } else {
-                          toast.error('Failed to fetch secret key');
-                          return;
-                        }
+                    disabled={loadingKey || verifyingPassword}
+                    onClick={() => {
+                      if (showSecretKey) {
+                        setShowSecretKey(false);
+                        return;
                       }
-                      setShowSecretKey(!showSecretKey);
+                      if (secretKey) {
+                        setShowSecretKey(true);
+                        return;
+                      }
+                      setPasswordAction('reveal');
+                      setPasswordInput('');
+                      setPasswordPromptOpen(true);
                     }}
                     title={showSecretKey ? 'Hide' : 'Reveal'}
                   >
@@ -415,12 +410,15 @@ export const ProfilePage = () => {
                     variant="ghost"
                     size="icon"
                     className="shrink-0"
+                    disabled={verifyingPassword}
                     onClick={() => {
                       if (secretKey) {
                         navigator.clipboard.writeText(secretKey);
                         toast.success('Secret key copied!');
                       } else {
-                        toast.error('Reveal the key first');
+                        setPasswordAction('copy');
+                        setPasswordInput('');
+                        setPasswordPromptOpen(true);
                       }
                     }}
                     title="Copy"
@@ -441,6 +439,47 @@ export const ProfilePage = () => {
             </div>
           </GlassCard>
         </motion.div>
+
+        {/* Password Confirmation Dialog */}
+        <Dialog open={passwordPromptOpen} onOpenChange={setPasswordPromptOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Lock className="h-5 w-5" />
+                Confirm Your Password
+              </DialogTitle>
+              <DialogDescription>
+                Enter your login password to {passwordAction === 'reveal' ? 'view' : 'copy'} your secret key.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-2">
+              <div>
+                <Label htmlFor="confirm-password" className="text-sm">Password</Label>
+                <Input
+                  id="confirm-password"
+                  type="password"
+                  value={passwordInput}
+                  onChange={e => setPasswordInput(e.target.value)}
+                  placeholder="Enter your password"
+                  className="mt-1"
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' && passwordInput) {
+                      handlePasswordVerify();
+                    }
+                  }}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setPasswordPromptOpen(false)} disabled={verifyingPassword}>
+                Cancel
+              </Button>
+              <Button onClick={handlePasswordVerify} disabled={!passwordInput || verifyingPassword}>
+                {verifyingPassword ? 'Verifying...' : 'Confirm'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </motion.div>
     </PageTransition>
   );
