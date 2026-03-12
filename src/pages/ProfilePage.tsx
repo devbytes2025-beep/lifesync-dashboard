@@ -139,6 +139,55 @@ export const ProfilePage = () => {
     return Math.round((completed / total) * 100);
   };
 
+  const handlePasswordVerify = async () => {
+    if (!user?.email || !passwordInput) return;
+    setVerifyingPassword(true);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: passwordInput,
+      });
+      if (error) {
+        toast.error('Incorrect password');
+        setVerifyingPassword(false);
+        return;
+      }
+      // Password correct — fetch secret key if not already fetched
+      if (!secretKey) {
+        const { data, error: fetchError } = await supabase
+          .from('profiles')
+          .select('secret_key')
+          .eq('id', user.id)
+          .single();
+        if (fetchError || !data) {
+          toast.error('Failed to fetch secret key');
+          setVerifyingPassword(false);
+          return;
+        }
+        setSecretKey(data.secret_key);
+        if (passwordAction === 'copy') {
+          navigator.clipboard.writeText(data.secret_key);
+          toast.success('Secret key copied!');
+        } else {
+          setShowSecretKey(true);
+        }
+      } else {
+        if (passwordAction === 'copy') {
+          navigator.clipboard.writeText(secretKey);
+          toast.success('Secret key copied!');
+        } else {
+          setShowSecretKey(true);
+        }
+      }
+      setPasswordPromptOpen(false);
+      setPasswordInput('');
+    } catch {
+      toast.error('Verification failed');
+    } finally {
+      setVerifyingPassword(false);
+    }
+  };
+
   return (
     <PageTransition>
       <motion.div 
