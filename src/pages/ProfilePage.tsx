@@ -23,6 +23,8 @@ export const ProfilePage = () => {
   const queryClient = useQueryClient();
   const [uploading, setUploading] = useState(false);
   const [showSecretKey, setShowSecretKey] = useState(false);
+  const [secretKey, setSecretKey] = useState<string | null>(null);
+  const [loadingKey, setLoadingKey] = useState(false);
   const [formData, setFormData] = useState({
     username: '',
     bio: '',
