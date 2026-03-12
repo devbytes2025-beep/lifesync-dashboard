@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { PageTransition, staggerContainer, staggerItem } from '@/components/ui/PageTransition';
 import { toast } from 'sonner';
-import { User, Camera, Shield, Calendar, Mail, Phone, Briefcase, MapPin, Heart, Globe } from 'lucide-react';
+import { User, Camera, Shield, Calendar, Mail, Phone, Briefcase, MapPin, Heart, Globe, Eye, EyeOff, Copy } from 'lucide-react';
 
 export const ProfilePage = () => {
   const { user, profile } = useAuth();
