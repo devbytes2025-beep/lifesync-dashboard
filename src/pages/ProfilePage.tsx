@@ -16,7 +16,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { PageTransition, staggerContainer, staggerItem } from '@/components/ui/PageTransition';
 import { toast } from 'sonner';
-import { User, Camera, Shield, Calendar, Mail, Phone, Briefcase, MapPin, Heart, Globe, Eye, EyeOff, Copy } from 'lucide-react';
+import { User, Camera, Shield, Calendar, Mail, Phone, Briefcase, MapPin, Heart, Globe, Eye, EyeOff, Copy, Lock } from 'lucide-react';
 
 export const ProfilePage = () => {
   const { user, profile } = useAuth();
@@ -26,6 +26,10 @@ export const ProfilePage = () => {
   const [showSecretKey, setShowSecretKey] = useState(false);
   const [secretKey, setSecretKey] = useState<string | null>(null);
   const [loadingKey, setLoadingKey] = useState(false);
+  const [passwordPromptOpen, setPasswordPromptOpen] = useState(false);
+  const [passwordInput, setPasswordInput] = useState('');
+  const [passwordAction, setPasswordAction] = useState<'reveal' | 'copy'>('reveal');
+  const [verifyingPassword, setVerifyingPassword] = useState(false);
   const [formData, setFormData] = useState({
     username: '',
     bio: '',
