@@ -12,10 +12,11 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { PageTransition, staggerContainer, staggerItem } from '@/components/ui/PageTransition';
 import { toast } from 'sonner';
-import { User, Camera, Shield, Calendar, Mail, Phone, Briefcase, MapPin, Heart, Globe, Eye, EyeOff, Copy } from 'lucide-react';
+import { User, Camera, Shield, Calendar, Mail, Phone, Briefcase, MapPin, Heart, Globe, Eye, EyeOff, Copy, Lock } from 'lucide-react';
 
 export const ProfilePage = () => {
   const { user, profile } = useAuth();
@@ -25,6 +26,10 @@ export const ProfilePage = () => {
   const [showSecretKey, setShowSecretKey] = useState(false);
   const [secretKey, setSecretKey] = useState<string | null>(null);
   const [loadingKey, setLoadingKey] = useState(false);
+  const [passwordPromptOpen, setPasswordPromptOpen] = useState(false);
+  const [passwordInput, setPasswordInput] = useState('');
+  const [passwordAction, setPasswordAction] = useState<'reveal' | 'copy'>('reveal');
+  const [verifyingPassword, setVerifyingPassword] = useState(false);
   const [formData, setFormData] = useState({
     username: '',
     bio: '',
@@ -132,6 +137,55 @@ export const ProfilePage = () => {
     if (formData.occupation) completed++;
     if (formData.location) completed++;
     return Math.round((completed / total) * 100);
+  };
+
+  const handlePasswordVerify = async () => {
+    if (!user?.email || !passwordInput) return;
+    setVerifyingPassword(true);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: passwordInput,
+      });
+      if (error) {
+        toast.error('Incorrect password');
+        setVerifyingPassword(false);
+        return;
+      }
+      // Password correct — fetch secret key if not already fetched
+      if (!secretKey) {
+        const { data, error: fetchError } = await supabase
+          .from('profiles')
+          .select('secret_key')
+          .eq('id', user.id)
+          .single();
+        if (fetchError || !data) {
+          toast.error('Failed to fetch secret key');
+          setVerifyingPassword(false);
+          return;
+        }
+        setSecretKey(data.secret_key);
+        if (passwordAction === 'copy') {
+          navigator.clipboard.writeText(data.secret_key);
+          toast.success('Secret key copied!');
+        } else {
+          setShowSecretKey(true);
+        }
+      } else {
+        if (passwordAction === 'copy') {
+          navigator.clipboard.writeText(secretKey);
+          toast.success('Secret key copied!');
+        } else {
+          setShowSecretKey(true);
+        }
+      }
+      setPasswordPromptOpen(false);
+      setPasswordInput('');
+    } catch {
+      toast.error('Verification failed');
+    } finally {
+      setVerifyingPassword(false);
+    }
   };
 
   return (
@@ -383,24 +437,19 @@ export const ProfilePage = () => {
                     variant="ghost"
                     size="icon"
                     className="shrink-0"
-                    disabled={loadingKey}
-                    onClick={async () => {
-                      if (!showSecretKey && !secretKey && user) {
-                        setLoadingKey(true);
-                        const { data, error } = await supabase
-                          .from('profiles')
-                          .select('secret_key')
-                          .eq('id', user.id)
-                          .single();
-                        setLoadingKey(false);
-                        if (!error && data) {
-                          setSecretKey(data.secret_key);
-                        } else {
-                          toast.error('Failed to fetch secret key');
-                          return;
-                        }
+                    disabled={loadingKey || verifyingPassword}
+                    onClick={() => {
+                      if (showSecretKey) {
+                        setShowSecretKey(false);
+                        return;
                       }
-                      setShowSecretKey(!showSecretKey);
+                      if (secretKey) {
+                        setShowSecretKey(true);
+                        return;
+                      }
+                      setPasswordAction('reveal');
+                      setPasswordInput('');
+                      setPasswordPromptOpen(true);
                     }}
                     title={showSecretKey ? 'Hide' : 'Reveal'}
                   >
@@ -410,12 +459,15 @@ export const ProfilePage = () => {
                     variant="ghost"
                     size="icon"
                     className="shrink-0"
+                    disabled={verifyingPassword}
                     onClick={() => {
                       if (secretKey) {
                         navigator.clipboard.writeText(secretKey);
                         toast.success('Secret key copied!');
                       } else {
-                        toast.error('Reveal the key first');
+                        setPasswordAction('copy');
+                        setPasswordInput('');
+                        setPasswordPromptOpen(true);
                       }
                     }}
                     title="Copy"
@@ -436,6 +488,47 @@ export const ProfilePage = () => {
             </div>
           </GlassCard>
         </motion.div>
+
+        {/* Password Confirmation Dialog */}
+        <Dialog open={passwordPromptOpen} onOpenChange={setPasswordPromptOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Lock className="h-5 w-5" />
+                Confirm Your Password
+              </DialogTitle>
+              <DialogDescription>
+                Enter your login password to {passwordAction === 'reveal' ? 'view' : 'copy'} your secret key.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-2">
+              <div>
+                <Label htmlFor="confirm-password" className="text-sm">Password</Label>
+                <Input
+                  id="confirm-password"
+                  type="password"
+                  value={passwordInput}
+                  onChange={e => setPasswordInput(e.target.value)}
+                  placeholder="Enter your password"
+                  className="mt-1"
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' && passwordInput) {
+                      handlePasswordVerify();
+                    }
+                  }}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setPasswordPromptOpen(false)} disabled={verifyingPassword}>
+                Cancel
+              </Button>
+              <Button onClick={handlePasswordVerify} disabled={!passwordInput || verifyingPassword}>
+                {verifyingPassword ? 'Verifying...' : 'Confirm'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </motion.div>
     </PageTransition>
   );
