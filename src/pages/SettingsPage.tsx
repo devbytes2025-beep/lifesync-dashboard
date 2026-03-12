@@ -251,22 +251,46 @@ export const SettingsPage = () => {
     }
 
     try {
+      const userId = user!.id;
+
+      // Step 1: Delete child records that depend on parent tables
+      const [diaryEntries, challenges, tasks] = await Promise.all([
+        supabase.from('diary_entries').select('id').eq('user_id', userId),
+        supabase.from('challenges').select('id').eq('user_id', userId),
+        supabase.from('tasks').select('id').eq('user_id', userId),
+      ]);
+
+      const entryIds = diaryEntries.data?.map(e => e.id) || [];
+      const challengeIds = challenges.data?.map(c => c.id) || [];
+      const taskIds = tasks.data?.map(t => t.id) || [];
+
+      // Step 2: Delete all child/junction records first
       await Promise.all([
-        supabase.from('task_completions').delete().eq('user_id', user!.id),
-        supabase.from('tasks').delete().eq('user_id', user!.id),
-        supabase.from('todos').delete().eq('user_id', user!.id),
-        supabase.from('expenses').delete().eq('user_id', user!.id),
-        supabase.from('diary_images').delete().in('entry_id', 
-          (await supabase.from('diary_entries').select('id').eq('user_id', user!.id)).data?.map(e => e.id) || []
-        ),
-        supabase.from('diary_entries').delete().eq('user_id', user!.id),
-        supabase.from('challenge_tasks').delete().in('challenge_id',
-          (await supabase.from('challenges').select('id').eq('user_id', user!.id)).data?.map(c => c.id) || []
-        ),
-        supabase.from('challenges').delete().eq('user_id', user!.id),
-        supabase.from('moods').delete().eq('user_id', user!.id),
-        supabase.from('proof_images').delete().eq('user_id', user!.id),
-        supabase.from('sessions').delete().eq('user_id', user!.id),
+        ...(entryIds.length ? [supabase.from('diary_images').delete().in('entry_id', entryIds)] : []),
+        ...(challengeIds.length ? [
+          supabase.from('challenge_tasks').delete().in('challenge_id', challengeIds),
+          supabase.from('challenge_daily_marks').delete().in('challenge_id', challengeIds),
+        ] : []),
+        ...(taskIds.length ? [
+          supabase.from('task_completions').delete().in('task_id', taskIds),
+          supabase.from('streak_break_explanations').delete().in('task_id', taskIds),
+        ] : []),
+        supabase.from('user_affirmations').delete().eq('user_id', userId),
+        supabase.from('user_badges').delete().eq('user_id', userId),
+        supabase.from('xp_history').delete().eq('user_id', userId),
+      ]);
+
+      // Step 3: Delete parent records
+      await Promise.all([
+        supabase.from('tasks').delete().eq('user_id', userId),
+        supabase.from('todos').delete().eq('user_id', userId),
+        supabase.from('expenses').delete().eq('user_id', userId),
+        supabase.from('diary_entries').delete().eq('user_id', userId),
+        supabase.from('challenges').delete().eq('user_id', userId),
+        supabase.from('moods').delete().eq('user_id', userId),
+        supabase.from('proof_images').delete().eq('user_id', userId),
+        supabase.from('sessions').delete().eq('user_id', userId),
+        supabase.from('user_gamification').delete().eq('user_id', userId),
       ]);
 
       setIsResetOpen(false);
