@@ -15,13 +15,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { PageTransition, staggerContainer, staggerItem } from '@/components/ui/PageTransition';
 import { toast } from 'sonner';
-import { User, Camera, Shield, Calendar, Mail, Phone, Briefcase, MapPin, Heart, Globe } from 'lucide-react';
+import { User, Camera, Shield, Calendar, Mail, Phone, Briefcase, MapPin, Heart, Globe, Eye, EyeOff, Copy } from 'lucide-react';
 
 export const ProfilePage = () => {
   const { user, profile } = useAuth();
   const { playClick, playSuccess } = useAudio();
   const queryClient = useQueryClient();
   const [uploading, setUploading] = useState(false);
+  const [showSecretKey, setShowSecretKey] = useState(false);
   const [formData, setFormData] = useState({
     username: '',
     bio: '',
@@ -368,10 +369,37 @@ export const ProfilePage = () => {
               <div>
                 <Label className="text-xs sm:text-sm">Secret Key</Label>
                 <p className="text-xs text-muted-foreground mb-2">
-                  Your secret key is securely stored and never exposed. You'll need it to reset your data.
+                  Save this key somewhere safe — you'll need it to reset your data.
                 </p>
-                <div className="p-2 bg-muted/50 rounded-md">
-                  <p className="text-sm text-muted-foreground font-mono">••••••••••••••••</p>
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 p-2 bg-muted/50 rounded-md">
+                    <p className="text-sm text-muted-foreground font-mono break-all">
+                      {showSecretKey ? (profile?.secret_key || '—') : '••••••••••••••••'}
+                    </p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="shrink-0"
+                    onClick={() => setShowSecretKey(!showSecretKey)}
+                    title={showSecretKey ? 'Hide' : 'Reveal'}
+                  >
+                    {showSecretKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="shrink-0"
+                    onClick={() => {
+                      if (profile?.secret_key) {
+                        navigator.clipboard.writeText(profile.secret_key);
+                        toast.success('Secret key copied!');
+                      }
+                    }}
+                    title="Copy"
+                  >
+                    <Copy className="h-4 w-4" />
+                  </Button>
                 </div>
               </div>
 
