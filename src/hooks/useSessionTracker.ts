@@ -3,8 +3,10 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuthStore } from '@/store/authStore';
 
 const SESSION_ID_KEY = 'lifesync_session_id';
+const LAST_ACTIVITY_KEY = 'lifesync_last_activity';
 const INACTIVITY_TIMEOUT = 30 * 60 * 1000; // 30 minutes
 const ACTIVITY_UPDATE_INTERVAL = 60 * 1000; // Update last_activity every 1 min
+const INACTIVITY_CHECK_INTERVAL = 30 * 1000; // Check inactivity every 30 sec
 
 function getDetailedDeviceInfo(): string {
   const ua = navigator.userAgent;
@@ -31,11 +33,19 @@ function getDetailedDeviceInfo(): string {
   return `${browser} on ${os} (${deviceType})`;
 }
 
+function recordActivity() {
+  localStorage.setItem(LAST_ACTIVITY_KEY, Date.now().toString());
+}
+
+function getLastActivity(): number {
+  const stored = localStorage.getItem(LAST_ACTIVITY_KEY);
+  return stored ? parseInt(stored, 10) : Date.now();
+}
+
 export const useSessionTracker = () => {
   const user = useAuthStore((s) => s.user);
-  const inactivityTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activityIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const lastActivityRef = useRef<number>(Date.now());
+  const checkIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const sessionCreatedRef = useRef(false);
 
   const endCurrentSession = useCallback(async () => {
@@ -49,17 +59,13 @@ export const useSessionTracker = () => {
     }
   }, []);
 
-  const autoLogout = useCallback(async () => {
+  const performAutoLogout = useCallback(async () => {
+    console.log('[SessionTracker] Inactivity timeout reached, logging out...');
     await endCurrentSession();
+    localStorage.removeItem(LAST_ACTIVITY_KEY);
     await supabase.auth.signOut();
     window.location.href = '/auth';
   }, [endCurrentSession]);
-
-  const resetInactivityTimer = useCallback(() => {
-    lastActivityRef.current = Date.now();
-    if (inactivityTimerRef.current) clearTimeout(inactivityTimerRef.current);
-    inactivityTimerRef.current = setTimeout(autoLogout, INACTIVITY_TIMEOUT);
-  }, [autoLogout]);
 
   // Create session on login - ONE session per browser tab
   useEffect(() => {
@@ -80,16 +86,16 @@ export const useSessionTracker = () => {
           .single();
 
         if (data) {
-          // Session exists and is active, just update activity
           await supabase
             .from('sessions')
             .update({ last_activity: new Date().toISOString() })
             .eq('id', existingSessionId);
+          recordActivity();
           return;
         }
       }
 
-      // Create new session (allow multiple devices)
+      // Create new session
       const deviceName = getDetailedDeviceInfo();
       const { data: newSession } = await supabase
         .from('sessions')
@@ -102,6 +108,7 @@ export const useSessionTracker = () => {
 
       if (newSession) {
         localStorage.setItem(SESSION_ID_KEY, newSession.id);
+        recordActivity();
       }
     };
 
@@ -115,20 +122,42 @@ export const useSessionTracker = () => {
     }
   }, [user]);
 
-  // Activity tracking & inactivity auto-logout
+  // Activity tracking & inactivity auto-logout using localStorage timestamps
   useEffect(() => {
     if (!user) return;
 
+    // Record activity on user interaction
+    const handleActivity = () => recordActivity();
     const activityEvents = ['mousedown', 'keydown', 'scroll', 'touchstart'];
-    const handleActivity = () => resetInactivityTimer();
-
     activityEvents.forEach((e) => window.addEventListener(e, handleActivity, { passive: true }));
-    resetInactivityTimer();
+    recordActivity(); // initial
+
+    // Periodically check if inactivity timeout has been exceeded
+    checkIntervalRef.current = setInterval(() => {
+      const lastActivity = getLastActivity();
+      const elapsed = Date.now() - lastActivity;
+      if (elapsed >= INACTIVITY_TIMEOUT) {
+        performAutoLogout();
+      }
+    }, INACTIVITY_CHECK_INTERVAL);
+
+    // Also check on visibility change (tab becomes active again)
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        const lastActivity = getLastActivity();
+        const elapsed = Date.now() - lastActivity;
+        if (elapsed >= INACTIVITY_TIMEOUT) {
+          performAutoLogout();
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     // Periodically update last_activity in DB
     activityIntervalRef.current = setInterval(async () => {
       const sessionId = localStorage.getItem(SESSION_ID_KEY);
-      if (sessionId && Date.now() - lastActivityRef.current < ACTIVITY_UPDATE_INTERVAL * 2) {
+      const lastActivity = getLastActivity();
+      if (sessionId && Date.now() - lastActivity < ACTIVITY_UPDATE_INTERVAL * 2) {
         await supabase
           .from('sessions')
           .update({ last_activity: new Date().toISOString() })
@@ -138,10 +167,11 @@ export const useSessionTracker = () => {
 
     return () => {
       activityEvents.forEach((e) => window.removeEventListener(e, handleActivity));
-      if (inactivityTimerRef.current) clearTimeout(inactivityTimerRef.current);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (checkIntervalRef.current) clearInterval(checkIntervalRef.current);
       if (activityIntervalRef.current) clearInterval(activityIntervalRef.current);
     };
-  }, [user, resetInactivityTimer]);
+  }, [user, performAutoLogout]);
 
   // Update last_activity on page close
   useEffect(() => {

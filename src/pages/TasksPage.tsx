@@ -412,14 +412,15 @@ export const TasksPage = () => {
                                   initial={{ scale: 0 }}
                                   animate={{ scale: 1 }}
                                   transition={{ delay: i * 0.05 }}
-                                  className={`w-7 h-7 sm:w-8 sm:h-8 rounded-md flex items-center justify-center text-xs flex-shrink-0 ${
+                                  className={`w-7 h-7 sm:w-8 sm:h-8 rounded-md flex flex-col items-center justify-center text-[9px] sm:text-[10px] font-medium flex-shrink-0 ${
                                     day.completed
-                                      ? 'bg-primary text-primary-foreground'
-                                      : 'bg-muted'
+                                      ? 'bg-green-600 text-white'
+                                      : 'bg-red-500 text-white'
                                   }`}
                                   title={day.date}
                                 >
-                                  {format(parseISO(day.date), 'EEE').charAt(0)}
+                                  <span>{format(parseISO(day.date), 'd')}</span>
+                                  <span className="leading-none">{format(parseISO(day.date), 'MMM')}</span>
                                 </motion.div>
                               ))}
                             </div>
