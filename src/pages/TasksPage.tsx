@@ -415,7 +415,9 @@ export const TasksPage = () => {
                                   className={`w-7 h-7 sm:w-8 sm:h-8 rounded-md flex flex-col items-center justify-center text-[9px] sm:text-[10px] font-medium flex-shrink-0 ${
                                     day.completed
                                       ? 'bg-green-600 text-white'
-                                      : 'bg-red-500 text-white'
+                                      : day.date < format(new Date(), 'yyyy-MM-dd')
+                                        ? 'bg-red-500 text-white'
+                                        : 'bg-muted text-muted-foreground'
                                   }`}
                                   title={day.date}
                                 >
