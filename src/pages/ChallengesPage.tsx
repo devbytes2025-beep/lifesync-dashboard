@@ -482,6 +482,15 @@ export const ChallengesPage = () => {
                               <Shield className="h-3 w-3 sm:h-4 sm:w-4" /> Rescue
                             </Button>
                           )}
+                          {(challenge as ChallengeRow & { is_locked?: boolean }).is_locked ? (
+                            <Button size="sm" variant="outline" disabled className="gap-1 text-xs sm:text-sm border-amber-500/40 text-amber-500">
+                              <Lock className="h-3 w-3 sm:h-4 sm:w-4" /> Locked
+                            </Button>
+                          ) : (
+                            <Button size="sm" variant="outline" className="gap-1 text-xs sm:text-sm" onClick={() => { playClick(); setLockConfirmId(challenge.id); }}>
+                              <LockOpen className="h-3 w-3 sm:h-4 sm:w-4" /> Lock
+                            </Button>
+                          )}
                         </div>
                       </GlassCard>
                     </motion.div>
