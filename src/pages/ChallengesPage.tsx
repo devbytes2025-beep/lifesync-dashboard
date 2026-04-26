@@ -59,6 +59,7 @@ export const ChallengesPage = () => {
   const [showCelebration, setShowCelebration] = useState(false);
   const [showMiniCelebration, setShowMiniCelebration] = useState(false);
   const [selectedChallenge, setSelectedChallenge] = useState<ChallengeRow | null>(null);
+  const [lockConfirmId, setLockConfirmId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     description: '',
