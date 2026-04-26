@@ -9,7 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { format, parseISO, isValid } from 'date-fns';
-import { Trophy, Target, Shield, Pencil, Trash2, RotateCcw, AlertTriangle, X, Check, Lock } from 'lucide-react';
+import { Trophy, Target, Shield, Pencil, Trash2, RotateCcw, AlertTriangle, X, Check, Lock, LifeBuoy } from 'lucide-react';
 import { ChallengeDuration } from '@/types';
 
 interface Challenge {
@@ -127,6 +127,22 @@ export const ChallengePreviewModal = ({
       toast.error('Challenge marked as failed');
     },
     onError: () => toast.error('Failed to update challenge'),
+  });
+
+  const useRescue = useMutation({
+    mutationFn: async () => {
+      if (!challenge) return;
+      const { error } = await supabase
+        .from('challenges')
+        .update({ rescues_used: (challenge.rescues_used || 0) + 1 })
+        .eq('id', challenge.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['challenges'] });
+      toast.success('Rescue used! Keep going! 💪');
+    },
+    onError: () => toast.error('Failed to use rescue'),
   });
 
   const handleStartEdit = () => {
@@ -300,50 +316,78 @@ export const ChallengePreviewModal = ({
 
               {/* Actions */}
               {challenge.status === 'active' && (
-                <div className="flex gap-2 pt-2">
-                  <Button
-                    variant="outline"
-                    className="flex-1"
-                    onClick={handleStartEdit}
-                  >
-                    <Pencil className="h-4 w-4 mr-1" /> Edit
-                  </Button>
-                  {challenge.is_locked ? (
+                <div className="space-y-2 pt-2">
+                  {/* Rescue button (always visible while active, even when locked) */}
+                  {!hasUsedRescue && (
                     <Button
                       variant="outline"
-                      className="flex-1 border-amber-500/40 text-amber-500"
-                      disabled
-                      title="Locked until target end date"
+                      className="w-full h-10 rounded-xl border-emerald-500/40 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20 hover:text-emerald-400 transition-all shadow-sm hover:shadow-md hover:shadow-emerald-500/20"
+                      onClick={() => useRescue.mutate()}
+                      disabled={useRescue.isPending}
                     >
-                      <Lock className="h-4 w-4 mr-1" /> Locked
-                    </Button>
-                  ) : showDeleteConfirm ? (
-                    <div className="flex-1 flex gap-1">
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        className="flex-1"
-                        onClick={() => deleteChallenge.mutate()}
-                      >
-                        Confirm
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setShowDeleteConfirm(false)}
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ) : (
-                    <Button
-                      variant="outline"
-                      className="flex-1 text-destructive hover:text-destructive"
-                      onClick={() => setShowDeleteConfirm(true)}
-                    >
-                      <Trash2 className="h-4 w-4 mr-1" /> Delete
+                      <LifeBuoy className="h-4 w-4 mr-2" />
+                      Use Rescue ({rescuesAllowed - rescuesUsed} left)
                     </Button>
                   )}
+
+                  <div className="flex gap-2">
+                    {challenge.is_locked ? (
+                      <>
+                        <Button
+                          variant="outline"
+                          className="flex-1 h-10 rounded-xl border-amber-500/40 bg-amber-500/10 text-amber-500 cursor-not-allowed opacity-90"
+                          disabled
+                          title="Locked until target end date"
+                        >
+                          <Lock className="h-4 w-4 mr-1.5" /> Edit Locked
+                        </Button>
+                        <Button
+                          variant="outline"
+                          className="flex-1 h-10 rounded-xl border-amber-500/40 bg-amber-500/10 text-amber-500 cursor-not-allowed opacity-90"
+                          disabled
+                          title="Locked until target end date"
+                        >
+                          <Lock className="h-4 w-4 mr-1.5" /> Delete Locked
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <Button
+                          variant="outline"
+                          className="flex-1 h-10 rounded-xl border-primary/30 hover:bg-primary/10 hover:text-primary hover:border-primary/50 transition-all shadow-sm hover:shadow-md"
+                          onClick={handleStartEdit}
+                        >
+                          <Pencil className="h-4 w-4 mr-1.5" /> Edit
+                        </Button>
+                        {showDeleteConfirm ? (
+                          <div className="flex-1 flex gap-1">
+                            <Button
+                              variant="destructive"
+                              className="flex-1 h-10 rounded-xl"
+                              onClick={() => deleteChallenge.mutate()}
+                            >
+                              Confirm
+                            </Button>
+                            <Button
+                              variant="outline"
+                              className="h-10 rounded-xl"
+                              onClick={() => setShowDeleteConfirm(false)}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <Button
+                            variant="outline"
+                            className="flex-1 h-10 rounded-xl border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive hover:border-destructive/50 transition-all shadow-sm hover:shadow-md"
+                            onClick={() => setShowDeleteConfirm(true)}
+                          >
+                            <Trash2 className="h-4 w-4 mr-1.5" /> Delete
+                          </Button>
+                        )}
+                      </>
+                    )}
+                  </div>
                 </div>
               )}
 
