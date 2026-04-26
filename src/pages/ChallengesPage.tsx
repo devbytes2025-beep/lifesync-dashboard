@@ -17,7 +17,8 @@ import { Progress } from '@/components/ui/progress';
 import { Celebration, MiniCelebration } from '@/components/ui/Celebration';
 import { ChallengePreviewModal } from '@/components/challenges/ChallengePreviewModal';
 import { toast } from 'sonner';
-import { Plus, Trophy, Target, CheckCircle, XCircle, Flame, Shield, Eye, RotateCcw } from 'lucide-react';
+import { Plus, Trophy, Target, CheckCircle, XCircle, Flame, Shield, Eye, RotateCcw, Lock, LockOpen } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { ChallengeDuration, ChallengeStatus } from '@/types';
 import { Database } from '@/integrations/supabase/types';
 
