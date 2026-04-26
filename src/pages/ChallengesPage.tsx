@@ -209,6 +209,22 @@ export const ChallengesPage = () => {
     onError: () => toast.error('Failed to use rescue'),
   });
 
+  const lockChallenge = useMutation({
+    mutationFn: async (challengeId: string) => {
+      const { error } = await supabase
+        .from('challenges')
+        .update({ is_locked: true } as never)
+        .eq('id', challengeId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['challenges'] });
+      setLockConfirmId(null);
+      toast.success('Challenge locked! No turning back 🔒');
+    },
+    onError: () => toast.error('Failed to lock challenge'),
+  });
+
   const updateChallengeStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: ChallengeStatus }) => {
       const { error } = await supabase.from('challenges').update({ status }).eq('id', id);
