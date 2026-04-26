@@ -9,7 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { format, parseISO, isValid } from 'date-fns';
-import { Trophy, Target, Shield, Pencil, Trash2, RotateCcw, AlertTriangle, X, Check } from 'lucide-react';
+import { Trophy, Target, Shield, Pencil, Trash2, RotateCcw, AlertTriangle, X, Check, Lock } from 'lucide-react';
 import { ChallengeDuration } from '@/types';
 
 interface Challenge {
