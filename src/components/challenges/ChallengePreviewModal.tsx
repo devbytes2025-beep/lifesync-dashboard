@@ -24,6 +24,7 @@ interface Challenge {
   rescues_used: number | null;
   rescues_allowed: number | null;
   created_at: string;
+  is_locked?: boolean | null;
 }
 
 interface ChallengePreviewModalProps {
