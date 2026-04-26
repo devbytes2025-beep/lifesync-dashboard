@@ -9,7 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { format, parseISO, isValid } from 'date-fns';
-import { Trophy, Target, Shield, Pencil, Trash2, RotateCcw, AlertTriangle, X, Check } from 'lucide-react';
+import { Trophy, Target, Shield, Pencil, Trash2, RotateCcw, AlertTriangle, X, Check, Lock } from 'lucide-react';
 import { ChallengeDuration } from '@/types';
 
 interface Challenge {
@@ -24,6 +24,7 @@ interface Challenge {
   rescues_used: number | null;
   rescues_allowed: number | null;
   created_at: string;
+  is_locked?: boolean | null;
 }
 
 interface ChallengePreviewModalProps {
@@ -307,7 +308,16 @@ export const ChallengePreviewModal = ({
                   >
                     <Pencil className="h-4 w-4 mr-1" /> Edit
                   </Button>
-                  {showDeleteConfirm ? (
+                  {challenge.is_locked ? (
+                    <Button
+                      variant="outline"
+                      className="flex-1 border-amber-500/40 text-amber-500"
+                      disabled
+                      title="Locked until target end date"
+                    >
+                      <Lock className="h-4 w-4 mr-1" /> Locked
+                    </Button>
+                  ) : showDeleteConfirm ? (
                     <div className="flex-1 flex gap-1">
                       <Button
                         variant="destructive"

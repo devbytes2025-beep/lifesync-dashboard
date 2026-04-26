@@ -146,6 +146,7 @@ export type Database = {
           duration: Database["public"]["Enums"]["challenge_duration"]
           end_date: string
           id: string
+          is_locked: boolean
           name: string
           progress: number | null
           rescues_allowed: number | null
@@ -161,6 +162,7 @@ export type Database = {
           duration?: Database["public"]["Enums"]["challenge_duration"]
           end_date: string
           id?: string
+          is_locked?: boolean
           name: string
           progress?: number | null
           rescues_allowed?: number | null
@@ -176,6 +178,7 @@ export type Database = {
           duration?: Database["public"]["Enums"]["challenge_duration"]
           end_date?: string
           id?: string
+          is_locked?: boolean
           name?: string
           progress?: number | null
           rescues_allowed?: number | null

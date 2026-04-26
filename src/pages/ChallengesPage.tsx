@@ -17,7 +17,8 @@ import { Progress } from '@/components/ui/progress';
 import { Celebration, MiniCelebration } from '@/components/ui/Celebration';
 import { ChallengePreviewModal } from '@/components/challenges/ChallengePreviewModal';
 import { toast } from 'sonner';
-import { Plus, Trophy, Target, CheckCircle, XCircle, Flame, Shield, Eye, RotateCcw } from 'lucide-react';
+import { Plus, Trophy, Target, CheckCircle, XCircle, Flame, Shield, Eye, RotateCcw, Lock, LockOpen } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { ChallengeDuration, ChallengeStatus } from '@/types';
 import { Database } from '@/integrations/supabase/types';
 
@@ -58,6 +59,7 @@ export const ChallengesPage = () => {
   const [showCelebration, setShowCelebration] = useState(false);
   const [showMiniCelebration, setShowMiniCelebration] = useState(false);
   const [selectedChallenge, setSelectedChallenge] = useState<ChallengeRow | null>(null);
+  const [lockConfirmId, setLockConfirmId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -205,6 +207,22 @@ export const ChallengesPage = () => {
       toast.success('Rescue used! Keep going! 💪');
     },
     onError: () => toast.error('Failed to use rescue'),
+  });
+
+  const lockChallenge = useMutation({
+    mutationFn: async (challengeId: string) => {
+      const { error } = await supabase
+        .from('challenges')
+        .update({ is_locked: true } as never)
+        .eq('id', challengeId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['challenges'] });
+      setLockConfirmId(null);
+      toast.success('Challenge locked! No turning back 🔒');
+    },
+    onError: () => toast.error('Failed to lock challenge'),
   });
 
   const updateChallengeStatus = useMutation({
@@ -464,6 +482,15 @@ export const ChallengesPage = () => {
                               <Shield className="h-3 w-3 sm:h-4 sm:w-4" /> Rescue
                             </Button>
                           )}
+                          {(challenge as ChallengeRow & { is_locked?: boolean }).is_locked ? (
+                            <Button size="sm" variant="outline" disabled className="gap-1 text-xs sm:text-sm border-amber-500/40 text-amber-500">
+                              <Lock className="h-3 w-3 sm:h-4 sm:w-4" /> Locked
+                            </Button>
+                          ) : (
+                            <Button size="sm" variant="outline" className="gap-1 text-xs sm:text-sm" onClick={() => { playClick(); setLockConfirmId(challenge.id); }}>
+                              <LockOpen className="h-3 w-3 sm:h-4 sm:w-4" /> Lock
+                            </Button>
+                          )}
                         </div>
                       </GlassCard>
                     </motion.div>
@@ -617,6 +644,29 @@ export const ChallengesPage = () => {
           setIsCreateOpen(true);
         } : undefined}
       />
+
+      {/* Lock Confirmation Dialog */}
+      <AlertDialog open={!!lockConfirmId} onOpenChange={(open) => !open && setLockConfirmId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Lock className="h-5 w-5 text-amber-500" /> Lock this challenge?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Once locked, you <strong>cannot delete</strong> this challenge until its target end date is reached. This is a commitment to yourself — are you sure?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => playClick()}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => { if (lockConfirmId) lockChallenge.mutate(lockConfirmId); }}
+              className="bg-amber-500 hover:bg-amber-600 text-white"
+            >
+              <Lock className="h-4 w-4 mr-1" /> Confirm Lock
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
