@@ -644,6 +644,29 @@ export const ChallengesPage = () => {
           setIsCreateOpen(true);
         } : undefined}
       />
+
+      {/* Lock Confirmation Dialog */}
+      <AlertDialog open={!!lockConfirmId} onOpenChange={(open) => !open && setLockConfirmId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Lock className="h-5 w-5 text-amber-500" /> Lock this challenge?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Once locked, you <strong>cannot delete</strong> this challenge until its target end date is reached. This is a commitment to yourself — are you sure?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => playClick()}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => { if (lockConfirmId) lockChallenge.mutate(lockConfirmId); }}
+              className="bg-amber-500 hover:bg-amber-600 text-white"
+            >
+              <Lock className="h-4 w-4 mr-1" /> Confirm Lock
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
