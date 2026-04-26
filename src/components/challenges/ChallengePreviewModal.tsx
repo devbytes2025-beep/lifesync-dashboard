@@ -129,6 +129,22 @@ export const ChallengePreviewModal = ({
     onError: () => toast.error('Failed to update challenge'),
   });
 
+  const useRescue = useMutation({
+    mutationFn: async () => {
+      if (!challenge) return;
+      const { error } = await supabase
+        .from('challenges')
+        .update({ rescues_used: (challenge.rescues_used || 0) + 1 })
+        .eq('id', challenge.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['challenges'] });
+      toast.success('Rescue used! Keep going! 💪');
+    },
+    onError: () => toast.error('Failed to use rescue'),
+  });
+
   const handleStartEdit = () => {
     if (!challenge) return;
     setEditForm({ name: challenge.name, description: challenge.description || '' });
