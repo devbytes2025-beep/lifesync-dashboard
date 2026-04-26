@@ -308,7 +308,16 @@ export const ChallengePreviewModal = ({
                   >
                     <Pencil className="h-4 w-4 mr-1" /> Edit
                   </Button>
-                  {showDeleteConfirm ? (
+                  {challenge.is_locked ? (
+                    <Button
+                      variant="outline"
+                      className="flex-1 border-amber-500/40 text-amber-500"
+                      disabled
+                      title="Locked until target end date"
+                    >
+                      <Lock className="h-4 w-4 mr-1" /> Locked
+                    </Button>
+                  ) : showDeleteConfirm ? (
                     <div className="flex-1 flex gap-1">
                       <Button
                         variant="destructive"
