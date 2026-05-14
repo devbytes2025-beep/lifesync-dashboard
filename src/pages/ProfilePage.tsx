@@ -154,19 +154,15 @@ export const ProfilePage = () => {
       }
       // Password correct — fetch secret key if not already fetched
       if (!secretKey) {
-        const { data, error: fetchError } = await supabase
-          .from('profiles')
-          .select('secret_key')
-          .eq('id', user.id)
-          .single();
+        const { data, error: fetchError } = await supabase.rpc('get_my_secret_key');
         if (fetchError || !data) {
           toast.error('Failed to fetch secret key');
           setVerifyingPassword(false);
           return;
         }
-        setSecretKey(data.secret_key);
+        setSecretKey(data);
         if (passwordAction === 'copy') {
-          navigator.clipboard.writeText(data.secret_key);
+          navigator.clipboard.writeText(data);
           toast.success('Secret key copied!');
         } else {
           setShowSecretKey(true);
