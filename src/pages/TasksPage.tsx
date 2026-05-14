@@ -180,12 +180,13 @@ export const TasksPage = () => {
     return completions.some(c => c.task_id === taskId && c.completed_date === format(new Date(), 'yyyy-MM-dd'));
   };
 
-  const getLast7DaysStatus = (taskId: string) => {
+  const getLast7DaysStatus = (taskId: string, startDate?: string | null) => {
     const days = [];
     for (let i = 6; i >= 0; i--) {
       const date = format(subDays(new Date(), i), 'yyyy-MM-dd');
       const completed = completions.some(c => c.task_id === taskId && c.completed_date === date);
-      days.push({ date, completed });
+      const beforeStart = startDate ? date < startDate : false;
+      days.push({ date, completed, beforeStart });
     }
     return days;
   };
@@ -356,7 +357,7 @@ export const TasksPage = () => {
             <AnimatePresence mode="popLayout">
               {filteredTasks.map((task) => {
                 const completedToday = isCompletedToday(task.id);
-                const last7Days = getLast7DaysStatus(task.id);
+                const last7Days = getLast7DaysStatus(task.id, task.start_date);
                 
                 return (
                   <motion.div
@@ -365,7 +366,7 @@ export const TasksPage = () => {
                     layout
                     exit={{ opacity: 0, x: -100, transition: { duration: 0.3 } }}
                   >
-                    <GlassCard className="hover:shadow-xl transition-all duration-300 p-3 sm:p-4 group">
+                    <GlassCard hover={false} className="p-3 sm:p-4 group">
                       <div className="flex flex-col gap-4">
                         {/* Header Row */}
                         <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
@@ -413,11 +414,13 @@ export const TasksPage = () => {
                                   animate={{ scale: 1 }}
                                   transition={{ delay: i * 0.05 }}
                                   className={`w-7 h-7 sm:w-8 sm:h-8 rounded-md flex flex-col items-center justify-center text-[9px] sm:text-[10px] font-medium flex-shrink-0 ${
-                                    day.completed
-                                      ? 'bg-green-600 text-white'
-                                      : day.date < format(new Date(), 'yyyy-MM-dd')
-                                        ? 'bg-red-500 text-white'
-                                        : 'bg-muted text-muted-foreground'
+                                    day.beforeStart
+                                      ? 'bg-muted/40 text-muted-foreground/50'
+                                      : day.completed
+                                        ? 'bg-green-600 text-white'
+                                        : day.date < format(new Date(), 'yyyy-MM-dd')
+                                          ? 'bg-red-500 text-white'
+                                          : 'bg-muted text-muted-foreground'
                                   }`}
                                   title={day.date}
                                 >
