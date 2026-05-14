@@ -35,6 +35,7 @@ export const LandingPage = () => {
         </div>
       </nav>
 
+      <main>
       {/* Hero Section */}
       <section className="pt-32 pb-20 px-6">
         <div className="container mx-auto text-center">
@@ -103,17 +104,18 @@ export const LandingPage = () => {
                 <GlassCard className="bg-white/10 border-white/20 text-white h-full">
                   <feature.icon className="h-10 w-10 mb-4 text-white/90" />
                   <h3 className="text-lg font-semibold mb-2">{feature.title}</h3>
-                  <p className="text-white/70 text-sm">{feature.description}</p>
+                  <p className="text-white/90 text-sm">{feature.description}</p>
                 </GlassCard>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
+      </main>
 
       {/* Footer */}
       <footer className="py-8 px-6 border-t border-white/10">
-        <div className="container mx-auto text-center text-white/60 text-sm">
+        <div className="container mx-auto text-center text-white/80 text-sm">
           © 2025 Lifesync. Built with ❤️ for dreamers and achievers.
         </div>
       </footer>

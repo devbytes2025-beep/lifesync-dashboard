@@ -1,0 +1,12 @@
+# LifeSync
+
+> All-in-one life and habit tracker. Track tasks, expenses, moods, challenges, and journal your journey to build streaks and unlock your full potential.
+
+## Pages
+
+- [Home](/): Landing page with overview of LifeSync features.
+- [Sign In / Sign Up](/auth): Create an account or log in to start tracking.
+
+## Optional
+
+- [Forgot Password](/forgot-password): Reset your account password.
