@@ -359,7 +359,6 @@ export type Database = {
           gender: string | null
           id: string
           notifications_enabled: boolean | null
-          secret_key: string
           sound_enabled: boolean | null
           updated_at: string
           username: string
@@ -374,7 +373,6 @@ export type Database = {
           gender?: string | null
           id: string
           notifications_enabled?: boolean | null
-          secret_key: string
           sound_enabled?: boolean | null
           updated_at?: string
           username: string
@@ -389,7 +387,6 @@ export type Database = {
           gender?: string | null
           id?: string
           notifications_enabled?: boolean | null
-          secret_key?: string
           sound_enabled?: boolean | null
           updated_at?: string
           username?: string
@@ -731,6 +728,27 @@ export type Database = {
         }
         Relationships: []
       }
+      user_secrets: {
+        Row: {
+          created_at: string
+          secret_key: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          secret_key: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          secret_key?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       xp_history: {
         Row: {
           created_at: string
@@ -777,6 +795,7 @@ export type Database = {
         Returns: Json
       }
       check_and_award_badges: { Args: { _user_id: string }; Returns: Json }
+      get_my_secret_key: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
