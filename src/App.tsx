@@ -18,6 +18,7 @@ import ChallengesPage from "./pages/ChallengesPage";
 import AnalyticsPage from "./pages/AnalyticsPage";
 import ProofWallPage from "./pages/ProofWallPage";
 import SessionsPage from "./pages/SessionsPage";
+import SeoPage from "./pages/SeoPage";
 import ProfilePage from "./pages/ProfilePage";
 import SettingsPage from "./pages/SettingsPage";
 import NotFound from "./pages/NotFound";
@@ -48,6 +49,7 @@ const App = () => (
               <Route path="/analytics" element={<AnalyticsPage />} />
               <Route path="/proof-wall" element={<ProofWallPage />} />
               <Route path="/sessions" element={<SessionsPage />} />
+              <Route path="/seo" element={<SeoPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>
