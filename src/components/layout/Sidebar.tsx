@@ -11,6 +11,7 @@ import {
   BarChart3,
   Image,
   Monitor,
+  Search,
   ChevronLeft,
   ChevronRight,
   X,
@@ -36,6 +37,7 @@ const navItems = [
   { icon: BarChart3, label: 'Analytics', path: '/analytics' },
   { icon: Image, label: 'Proof Wall', path: '/proof-wall' },
   { icon: Monitor, label: 'Sessions', path: '/sessions' },
+  { icon: Search, label: 'SEO', path: '/seo' },
 ];
 
 const bottomNavItems = [
