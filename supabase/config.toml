@@ -1,1 +1,5 @@
-project_id = "cppnoitkizkxuobupwbz"
+[functions.seo-monitor]
+verify_jwt = false
+
+[functions.seo-fetch-report]
+verify_jwt = true
