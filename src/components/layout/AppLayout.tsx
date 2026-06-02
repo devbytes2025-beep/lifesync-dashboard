@@ -26,6 +26,9 @@ export const AppLayout = () => {
   // Initialize session tracking & auto-logout
   useSessionTracker();
 
+  // Check admin role on mount / user change
+  useAdminCheck();
+
   // Apply stored accent theme on mount
   useEffect(() => {
     applyAccentTheme(getStoredTheme());
