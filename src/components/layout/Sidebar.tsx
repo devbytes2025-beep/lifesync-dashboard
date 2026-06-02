@@ -120,7 +120,7 @@ export const Sidebar = () => {
           )}
           
           <div className="flex-1 px-3 space-y-1 overflow-y-auto custom-scrollbar">
-            {navItems.map((item) => {
+            {navItems.filter((item) => item.path !== '/seo' || isAdmin).map((item) => {
               const isActive = location.pathname === item.path;
               return (
                 <Link key={item.path} to={item.path} onClick={handleNavClick}>
