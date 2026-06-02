@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/appStore';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/hooks/useAuth';
+import { useAuthStore } from '@/store/authStore';
 import { toast } from 'sonner';
 
 const navItems = [
