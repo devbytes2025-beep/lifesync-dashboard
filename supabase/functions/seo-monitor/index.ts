@@ -184,8 +184,41 @@ async function runChecks(): Promise<Alert[]> {
   return alerts;
 }
 
+async function verifyAdmin(req: Request) {
+  const authHeader = req.headers.get("authorization");
+  if (!authHeader) return { ok: false }; // cron job — no auth
+  const jwt = authHeader.replace("Bearer ", "");
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_ANON_KEY")!,
+    { auth: { autoRefreshToken: false, persistSession: false } },
+  );
+  const { data: { user }, error: authError } = await supabase.auth.getUser(jwt);
+  if (authError || !user) {
+    return { ok: false, status: 401, message: "Unauthorized" };
+  }
+  const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", {
+    _user_id: user.id,
+    _role: "admin",
+  });
+  if (roleError || !isAdmin) {
+    return { ok: false, status: 403, message: "Forbidden" };
+  }
+  return { ok: true };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  const adminCheck = await verifyAdmin(req);
+  // If there's an auth header but user is not admin, block
+  if (adminCheck.status) {
+    return new Response(
+      JSON.stringify({ error: adminCheck.message }),
+      { status: adminCheck.status, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
+  }
+
   try {
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,

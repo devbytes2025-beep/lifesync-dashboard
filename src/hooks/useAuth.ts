@@ -15,6 +15,7 @@ export const useAuth = () => {
     setUser, 
     setSession, 
     setProfile, 
+    setIsAdmin,
     setIsLoading,
     setIsInitialized,
     reset 

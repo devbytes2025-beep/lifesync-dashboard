@@ -1,4 +1,6 @@
 // Returns Google Search Console data for the last 30 days for the SEO report
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -18,8 +20,41 @@ async function gscQuery(headers: Record<string, string>, body: unknown) {
   return await r.json();
 }
 
+async function verifyAdmin(req: Request) {
+  const authHeader = req.headers.get("authorization");
+  if (!authHeader) {
+    return { ok: false, status: 401, message: "Unauthorized" };
+  }
+  const jwt = authHeader.replace("Bearer ", "");
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_ANON_KEY")!,
+    { auth: { autoRefreshToken: false, persistSession: false } },
+  );
+  const { data: { user }, error: authError } = await supabase.auth.getUser(jwt);
+  if (authError || !user) {
+    return { ok: false, status: 401, message: "Unauthorized" };
+  }
+  const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", {
+    _user_id: user.id,
+    _role: "admin",
+  });
+  if (roleError || !isAdmin) {
+    return { ok: false, status: 403, message: "Forbidden" };
+  }
+  return { ok: true };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  const adminCheck = await verifyAdmin(req);
+  if (!adminCheck.ok) {
+    return new Response(
+      JSON.stringify({ error: adminCheck.message }),
+      { status: adminCheck.status, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
+  }
 
   const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
   const GSC_KEY = Deno.env.get("GOOGLE_SEARCH_CONSOLE_API_KEY");

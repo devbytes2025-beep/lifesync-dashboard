@@ -8,6 +8,7 @@ import { FullPageLoader } from '@/components/ui/LoadingSpinner';
 import { useAppStore } from '@/store/appStore';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useSessionTracker } from '@/hooks/useSessionTracker';
+import { useAdminCheck } from '@/hooks/useAdminCheck';
 import { useEffect } from 'react';
 import { format } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
@@ -24,6 +25,9 @@ export const AppLayout = () => {
   
   // Initialize session tracking & auto-logout
   useSessionTracker();
+
+  // Check admin role on mount / user change
+  useAdminCheck();
 
   // Apply stored accent theme on mount
   useEffect(() => {
