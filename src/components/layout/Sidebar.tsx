@@ -52,6 +52,7 @@ export const Sidebar = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const { signOut } = useAuth();
+  const { isAdmin } = useAuthStore();
 
   const handleNavClick = () => {
     if (isMobile) {
