@@ -50,7 +50,7 @@ const App = () => (
               <Route path="/analytics" element={<AnalyticsPage />} />
               <Route path="/proof-wall" element={<ProofWallPage />} />
               <Route path="/sessions" element={<SessionsPage />} />
-              <Route path="/seo" element={<SeoPage />} />
+              <Route path="/seo" element={<AdminRoute><SeoPage /></AdminRoute>} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>
