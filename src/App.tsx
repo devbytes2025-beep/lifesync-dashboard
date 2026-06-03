@@ -20,6 +20,12 @@ import ProofWallPage from "./pages/ProofWallPage";
 import SessionsPage from "./pages/SessionsPage";
 import SeoPage from "./pages/SeoPage";
 import { AdminRoute } from "./components/AdminRoute";
+import AdminAuthPage from "./pages/admin/AdminAuthPage";
+import AdminLayout from "./components/admin/AdminLayout";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminUsers from "./pages/admin/AdminUsers";
+import AdminUserDetail from "./pages/admin/AdminUserDetail";
+import AdminAlerts from "./pages/admin/AdminAlerts";
 import ProfilePage from "./pages/ProfilePage";
 import SettingsPage from "./pages/SettingsPage";
 import NotFound from "./pages/NotFound";
@@ -39,6 +45,14 @@ const App = () => (
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/admin/auth" element={<AdminAuthPage />} />
+            <Route path="/admin" element={<AdminLayout />}>
+              <Route index element={<AdminDashboard />} />
+              <Route path="users" element={<AdminUsers />} />
+              <Route path="users/:id" element={<AdminUserDetail />} />
+              <Route path="seo" element={<SeoPage />} />
+              <Route path="alerts" element={<AdminAlerts />} />
+            </Route>
             <Route element={<AppLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/tasks" element={<TasksPage />} />

@@ -277,9 +277,16 @@ export const AuthPage = () => {
           </p>
         </GlassCard>
 
-        <div className="text-center mt-4">
-          <Link to="/" className="text-white/80 hover:text-white text-sm">
+        <div className="text-center mt-4 space-y-3">
+          <Link to="/" className="block text-white/80 hover:text-white text-sm">
             ← Back to home
+          </Link>
+          <Link
+            to="/admin/auth"
+            className="inline-flex items-center gap-1.5 text-xs text-white/70 hover:text-white border border-white/20 hover:border-white/50 rounded-md px-3 py-1.5 transition-colors"
+          >
+            <Lock className="h-3 w-3" />
+            Admin Login
           </Link>
         </div>
       </motion.div>
