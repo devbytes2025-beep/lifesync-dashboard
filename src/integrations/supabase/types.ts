@@ -817,6 +817,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_exists: { Args: never; Returns: boolean }
       award_badge: {
         Args: { _badge_id: string; _user_id: string }
         Returns: boolean
@@ -831,6 +832,7 @@ export type Database = {
         Returns: Json
       }
       check_and_award_badges: { Args: { _user_id: string }; Returns: Json }
+      claim_admin_role: { Args: never; Returns: boolean }
       get_my_secret_key: { Args: never; Returns: string }
       has_role: {
         Args: {
