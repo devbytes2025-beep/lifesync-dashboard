@@ -817,7 +817,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_dashboard_stats: { Args: never; Returns: Json }
       admin_exists: { Args: never; Returns: boolean }
+      admin_list_users: {
+        Args: never
+        Returns: {
+          avatar_url: string
+          created_at: string
+          email: string
+          id: string
+          is_admin: boolean
+          username: string
+        }[]
+      }
+      admin_user_overview: { Args: { _user_id: string }; Returns: Json }
       award_badge: {
         Args: { _badge_id: string; _user_id: string }
         Returns: boolean
