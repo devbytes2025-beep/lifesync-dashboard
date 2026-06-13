@@ -634,12 +634,17 @@ export const ChallengesPage = () => {
                       <XCircle className="h-4 w-4 text-red-500 flex-shrink-0" />
                       <span className="text-sm truncate">{challenge.name}</span>
                     </div>
-                    <Button size="sm" variant="ghost" className="h-7 text-xs gap-1" onClick={() => {
-                      setFormData({ name: challenge.name, description: challenge.description || '', duration: challenge.duration as ChallengeDuration });
-                      setIsCreateOpen(true);
-                    }}>
-                      <RotateCcw className="h-3 w-3" /> Restart
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Button size="sm" variant="ghost" className="h-7 text-xs gap-1" onClick={() => {
+                        setFormData({ name: challenge.name, description: challenge.description || '', duration: challenge.duration as ChallengeDuration });
+                        setIsCreateOpen(true);
+                      }}>
+                        <RotateCcw className="h-3 w-3" /> Restart
+                      </Button>
+                      <Button size="sm" variant="ghost" className="h-7 text-xs gap-1 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => setDeleteConfirmId(challenge.id)}>
+                        <Trash2 className="h-3 w-3" /> Remove
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>
