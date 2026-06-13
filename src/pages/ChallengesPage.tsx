@@ -240,6 +240,21 @@ export const ChallengesPage = () => {
     onError: () => toast.error('Failed to update challenge'),
   });
 
+  const deleteChallenge = useMutation({
+    mutationFn: async (id: string) => {
+      await supabase.from('challenge_daily_marks').delete().eq('challenge_id', id);
+      const { error } = await supabase.from('challenges').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['challenges'] });
+      queryClient.invalidateQueries({ queryKey: ['challenge_daily_marks'] });
+      setDeleteConfirmId(null);
+      toast.success('Challenge removed');
+    },
+    onError: () => toast.error('Failed to remove challenge'),
+  });
+
   const activeChallenges = challenges.filter(c => c.status === 'active');
   const completedChallenges = challenges.filter(c => c.status === 'completed');
   const failedChallenges = challenges.filter(c => c.status === 'failed');
