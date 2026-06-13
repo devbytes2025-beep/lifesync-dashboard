@@ -689,6 +689,16 @@ export const ChallengesPage = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Delete Confirmation Dialog */}
+      <DeleteConfirmDialog
+        open={!!deleteConfirmId}
+        onOpenChange={(open) => !open && setDeleteConfirmId(null)}
+        onConfirm={() => { if (deleteConfirmId) deleteChallenge.mutate(deleteConfirmId); }}
+        title="Remove this failed challenge?"
+        description="This will permanently delete the challenge and all its daily marks. This action cannot be undone."
+        confirmText="Remove"
+      />
     </div>
   );
 };
