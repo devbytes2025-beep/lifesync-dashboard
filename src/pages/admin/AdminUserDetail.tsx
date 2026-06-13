@@ -27,37 +27,21 @@ export const AdminUserDetail = () => {
   useEffect(() => {
     if (!id) return;
     const load = async () => {
-      const [
-        { data: p },
-        { count: tasks },
-        { count: todos },
-        { count: expenses },
-        { count: challenges },
-        { count: diary },
-        { count: sessions },
-        { data: gamification },
-        { data: rs },
-        { data: rt },
-      ] = await Promise.all([
-        supabase.from('profiles').select('*').eq('id', id).maybeSingle(),
-        supabase.from('tasks').select('id', { count: 'exact', head: true }).eq('user_id', id),
-        supabase.from('todos').select('id', { count: 'exact', head: true }).eq('user_id', id),
-        supabase.from('expenses').select('id', { count: 'exact', head: true }).eq('user_id', id),
-        supabase.from('challenges').select('id', { count: 'exact', head: true }).eq('user_id', id),
-        supabase.from('diary_entries').select('id', { count: 'exact', head: true }).eq('user_id', id),
-        supabase.from('sessions').select('id', { count: 'exact', head: true }).eq('user_id', id),
-        supabase.from('user_gamification').select('total_xp, current_level, total_badges').eq('user_id', id).maybeSingle(),
-        supabase.from('sessions').select('device_name, ip_address, last_activity, is_active, created_at').eq('user_id', id).order('last_activity', { ascending: false }).limit(5),
-        supabase.from('tasks').select('name, category, streak_count, best_streak, is_active, created_at').eq('user_id', id).order('created_at', { ascending: false }).limit(5),
-      ]);
-      setProfile(p as any);
-      setCounts({
-        tasks: tasks || 0, todos: todos || 0, expenses: expenses || 0,
-        challenges: challenges || 0, diary: diary || 0, sessions: sessions || 0,
-      });
-      setGam(gamification as any);
-      setRecentSessions(rs || []);
-      setRecentTasks(rt || []);
+      const { data, error } = await (supabase.rpc as any)('admin_user_overview', { _user_id: id });
+      if (!error && data) {
+        setProfile((data.profile as Profile) || null);
+        setCounts({
+          tasks: data.counts?.tasks || 0,
+          todos: data.counts?.todos || 0,
+          expenses: data.counts?.expenses || 0,
+          challenges: data.counts?.challenges || 0,
+          diary: data.counts?.diary || 0,
+          sessions: data.counts?.sessions || 0,
+        });
+        setGam(data.gamification || null);
+        setRecentSessions(data.recent_sessions || []);
+        setRecentTasks(data.recent_tasks || []);
+      }
       setLoading(false);
     };
     load();

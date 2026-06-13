@@ -27,12 +27,11 @@ export const AdminUsers = () => {
 
   useEffect(() => {
     const load = async () => {
-      const [{ data: profiles }, { data: roles }] = await Promise.all([
-        supabase.from('profiles').select('id, username, email, created_at, avatar_url').order('created_at', { ascending: false }),
-        supabase.from('user_roles').select('user_id, role').eq('role', 'admin'),
-      ]);
-      setUsers(profiles || []);
-      setAdminIds(new Set((roles || []).map((r: any) => r.user_id)));
+      const { data, error } = await (supabase.rpc as any)('admin_list_users');
+      if (!error && data) {
+        setUsers(data as UserRow[]);
+        setAdminIds(new Set((data as any[]).filter(u => u.is_admin).map(u => u.id)));
+      }
       setLoading(false);
     };
     load();

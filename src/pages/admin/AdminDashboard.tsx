@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Users, CheckSquare, DollarSign, Trophy, BookOpen, Activity, ListTodo, Smile } from 'lucide-react';
+import { Users, CheckSquare, DollarSign, Trophy, BookOpen, Activity, ListTodo, AlertTriangle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 
 interface Stats {
@@ -10,8 +10,8 @@ interface Stats {
   expenses: number;
   challenges: number;
   diary: number;
-  moods: number;
   activeSessions: number;
+  openAlerts: number;
 }
 
 const StatCard = ({ icon: Icon, label, value, color, delay }: any) => (
@@ -35,26 +35,19 @@ export const AdminDashboard = () => {
 
   useEffect(() => {
     const load = async () => {
-      const queries = await Promise.all([
-        supabase.from('profiles').select('id', { count: 'exact', head: true }),
-        supabase.from('tasks').select('id', { count: 'exact', head: true }),
-        supabase.from('todos').select('id', { count: 'exact', head: true }),
-        supabase.from('expenses').select('id', { count: 'exact', head: true }),
-        supabase.from('challenges').select('id', { count: 'exact', head: true }),
-        supabase.from('diary_entries').select('id', { count: 'exact', head: true }),
-        supabase.from('moods').select('id', { count: 'exact', head: true }),
-        supabase.from('sessions').select('id', { count: 'exact', head: true }).eq('is_active', true),
-      ]);
-      setStats({
-        users: queries[0].count || 0,
-        tasks: queries[1].count || 0,
-        todos: queries[2].count || 0,
-        expenses: queries[3].count || 0,
-        challenges: queries[4].count || 0,
-        diary: queries[5].count || 0,
-        moods: queries[6].count || 0,
-        activeSessions: queries[7].count || 0,
-      });
+      const { data, error } = await (supabase.rpc as any)('admin_dashboard_stats');
+      if (!error && data) {
+        setStats({
+          users: data.total_users || 0,
+          tasks: data.total_tasks || 0,
+          todos: data.total_todos || 0,
+          expenses: data.total_expenses || 0,
+          challenges: data.total_challenges || 0,
+          diary: data.total_diary || 0,
+          activeSessions: data.active_sessions || 0,
+          openAlerts: data.open_alerts || 0,
+        });
+      }
       setLoading(false);
     };
     load();
@@ -82,7 +75,7 @@ export const AdminDashboard = () => {
           <StatCard icon={DollarSign} label="Expense Entries" value={stats.expenses} color="bg-amber-500/15 text-amber-400" delay={0.2} />
           <StatCard icon={Trophy} label="Challenges" value={stats.challenges} color="bg-orange-500/15 text-orange-400" delay={0.25} />
           <StatCard icon={BookOpen} label="Diary Entries" value={stats.diary} color="bg-pink-500/15 text-pink-400" delay={0.3} />
-          <StatCard icon={Smile} label="Moods Logged" value={stats.moods} color="bg-yellow-500/15 text-yellow-400" delay={0.35} />
+          <StatCard icon={AlertTriangle} label="Open Alerts" value={stats.openAlerts} color="bg-red-500/15 text-red-400" delay={0.35} />
         </div>
       )}
     </div>
