@@ -16,8 +16,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import { Celebration, MiniCelebration } from '@/components/ui/Celebration';
 import { ChallengePreviewModal } from '@/components/challenges/ChallengePreviewModal';
+import { DeleteConfirmDialog } from '@/components/ui/DeleteConfirmDialog';
 import { toast } from 'sonner';
-import { Plus, Trophy, Target, CheckCircle, XCircle, Flame, Shield, Eye, RotateCcw, Lock, LockOpen } from 'lucide-react';
+import { Plus, Trophy, Target, CheckCircle, XCircle, Flame, Shield, Eye, RotateCcw, Lock, LockOpen, Trash2 } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { ChallengeDuration, ChallengeStatus } from '@/types';
 import { Database } from '@/integrations/supabase/types';
@@ -60,6 +61,7 @@ export const ChallengesPage = () => {
   const [showMiniCelebration, setShowMiniCelebration] = useState(false);
   const [selectedChallenge, setSelectedChallenge] = useState<ChallengeRow | null>(null);
   const [lockConfirmId, setLockConfirmId] = useState<string | null>(null);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -236,6 +238,21 @@ export const ChallengesPage = () => {
       toast.success('Challenge updated!');
     },
     onError: () => toast.error('Failed to update challenge'),
+  });
+
+  const deleteChallenge = useMutation({
+    mutationFn: async (id: string) => {
+      await supabase.from('challenge_daily_marks').delete().eq('challenge_id', id);
+      const { error } = await supabase.from('challenges').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['challenges'] });
+      queryClient.invalidateQueries({ queryKey: ['challenge_daily_marks'] });
+      setDeleteConfirmId(null);
+      toast.success('Challenge removed');
+    },
+    onError: () => toast.error('Failed to remove challenge'),
   });
 
   const activeChallenges = challenges.filter(c => c.status === 'active');
@@ -617,12 +634,17 @@ export const ChallengesPage = () => {
                       <XCircle className="h-4 w-4 text-red-500 flex-shrink-0" />
                       <span className="text-sm truncate">{challenge.name}</span>
                     </div>
-                    <Button size="sm" variant="ghost" className="h-7 text-xs gap-1" onClick={() => {
-                      setFormData({ name: challenge.name, description: challenge.description || '', duration: challenge.duration as ChallengeDuration });
-                      setIsCreateOpen(true);
-                    }}>
-                      <RotateCcw className="h-3 w-3" /> Restart
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Button size="sm" variant="ghost" className="h-7 text-xs gap-1" onClick={() => {
+                        setFormData({ name: challenge.name, description: challenge.description || '', duration: challenge.duration as ChallengeDuration });
+                        setIsCreateOpen(true);
+                      }}>
+                        <RotateCcw className="h-3 w-3" /> Restart
+                      </Button>
+                      <Button size="sm" variant="ghost" className="h-7 text-xs gap-1 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => setDeleteConfirmId(challenge.id)}>
+                        <Trash2 className="h-3 w-3" /> Remove
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -667,6 +689,16 @@ export const ChallengesPage = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Delete Confirmation Dialog */}
+      <DeleteConfirmDialog
+        open={!!deleteConfirmId}
+        onOpenChange={(open) => !open && setDeleteConfirmId(null)}
+        onConfirm={() => { if (deleteConfirmId) deleteChallenge.mutate(deleteConfirmId); }}
+        title="Remove this failed challenge?"
+        description="This will permanently delete the challenge and all its daily marks. This action cannot be undone."
+        confirmText="Remove"
+      />
     </div>
   );
 };
