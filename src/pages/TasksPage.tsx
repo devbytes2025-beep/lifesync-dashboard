@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { format, subDays, parseISO } from 'date-fns';
@@ -20,7 +21,7 @@ import { TaskCategoryFilter } from '@/components/tasks/TaskCategoryFilter';
 import { TaskPreviewModal } from '@/components/tasks/TaskPreviewModal';
 import { GoalTemplatesModal } from '@/components/gamification/GoalTemplatesModal';
 import { toast } from 'sonner';
-import { Plus, Flame, CheckCircle, Trash2, Target, Calendar, AlertTriangle, MessageSquare, Lightbulb, Zap, Eye } from 'lucide-react';
+import { Plus, Flame, CheckCircle, Trash2, Target, Calendar, AlertTriangle, MessageSquare, Lightbulb, Zap, Eye, Table as TableIcon } from 'lucide-react';
 import { TaskCategory, TaskType, categoryColors } from '@/types';
 import { Database } from '@/integrations/supabase/types';
  import { DeleteConfirmDialog } from '@/components/ui/DeleteConfirmDialog';
@@ -30,6 +31,7 @@ type TaskCompletionRow = Database['public']['Tables']['task_completions']['Row']
 
 export const TasksPage = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const { playClick, playSuccess, playCelebration, playComplete, playPop } = useAudio();
   const { addXP, checkAndAwardBadges } = useGamification();
   const queryClient = useQueryClient();
@@ -314,6 +316,7 @@ export const TasksPage = () => {
 
         {/* Category Filter */}
         <motion.div
+          className="flex flex-wrap items-center justify-between gap-2"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
@@ -322,6 +325,16 @@ export const TasksPage = () => {
             selectedCategory={categoryFilter} 
             onCategoryChange={setCategoryFilter} 
           />
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => { playClick(); navigate('/tasks/records'); }}
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-primary/10 text-primary border border-primary/30 hover:bg-primary/20 transition"
+            title="View task records"
+          >
+            <TableIcon className="h-4 w-4" />
+            <span className="hidden sm:inline">Records</span>
+          </motion.button>
         </motion.div>
 
         {isLoading ? (

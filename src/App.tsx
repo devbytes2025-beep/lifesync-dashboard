@@ -10,6 +10,7 @@ import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import Dashboard from "./pages/Dashboard";
 import TasksPage from "./pages/TasksPage";
+import TaskRecordsPage from "./pages/TaskRecordsPage";
 import TodosPage from "./pages/TodosPage";
 import ExpensesPage from "./pages/ExpensesPage";
 import DiaryPage from "./pages/DiaryPage";
@@ -56,6 +57,7 @@ const App = () => (
             <Route element={<AppLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/tasks" element={<TasksPage />} />
+              <Route path="/tasks/records" element={<TaskRecordsPage />} />
               <Route path="/todos" element={<TodosPage />} />
               <Route path="/expenses" element={<ExpensesPage />} />
               <Route path="/challenges" element={<ChallengesPage />} />
