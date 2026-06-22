@@ -328,9 +328,14 @@ export const TaskRecordsPage = () => {
               </p>
             </div>
           </div>
-          <Button onClick={exportCurrent} variant="outline" className="gap-2">
-            <Download className="h-4 w-4" /> Export CSV
-          </Button>
+          <div className="flex gap-2">
+            <Button onClick={exportCurrent} variant="outline" className="gap-2">
+              <Download className="h-4 w-4" /> CSV
+            </Button>
+            <Button onClick={exportPDF} variant="outline" className="gap-2">
+              <FileText className="h-4 w-4" /> PDF
+            </Button>
+          </div>
         </div>
 
         <GlassCard className="p-3 sm:p-4">
