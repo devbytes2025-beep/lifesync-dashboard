@@ -316,6 +316,7 @@ export const TasksPage = () => {
 
         {/* Category Filter */}
         <motion.div
+          className="flex flex-wrap items-center justify-between gap-2"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
@@ -324,6 +325,16 @@ export const TasksPage = () => {
             selectedCategory={categoryFilter} 
             onCategoryChange={setCategoryFilter} 
           />
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => { playClick(); navigate('/tasks/records'); }}
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-primary/10 text-primary border border-primary/30 hover:bg-primary/20 transition"
+            title="View task records"
+          >
+            <TableIcon className="h-4 w-4" />
+            <span className="hidden sm:inline">Records</span>
+          </motion.button>
         </motion.div>
 
         {isLoading ? (
