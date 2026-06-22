@@ -11,7 +11,8 @@ import {
   isBefore,
   startOfDay,
 } from 'date-fns';
-import { ArrowLeft, Download, Table as TableIcon, GitCompare } from 'lucide-react';
+import { ArrowLeft, Download, FileText, Table as TableIcon, GitCompare } from 'lucide-react';
+import jsPDF from 'jspdf';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { GlassCard } from '@/components/ui/GlassCard';
@@ -142,12 +143,18 @@ export const TaskRecordsPage = () => {
   const days = buildDays(monthDate);
   const compareDays = buildDays(compareDate);
 
-  const exportCurrent = () => {
+  const exportLabel =
+    taskFilter === 'all'
+      ? 'All Tasks'
+      : tasks.find((t) => t.id === taskFilter)?.name || 'Task';
+  const monthLabel = format(monthDate, 'MMMM yyyy');
+
+  const buildExportRows = () => {
     const header =
       taskFilter === 'all'
         ? ['Date', 'Day', ...visibleTasks.map((t) => t.name)]
         : ['Date', 'Day', 'Status'];
-    const rows: (string | number)[][] = [header];
+    const rows: string[][] = [header];
     days.forEach((d) => {
       const base = [format(d, 'yyyy-MM-dd'), format(d, 'EEEE')];
       if (taskFilter === 'all') {
@@ -164,8 +171,108 @@ export const TaskRecordsPage = () => {
         rows.push([...base, s === 'yes' ? 'Yes' : s === 'no' ? 'No' : '-']);
       }
     });
-    downloadCSV(`task-records-${month}.csv`, rows);
+    return rows;
+  };
+
+  const exportCurrent = () => {
+    const stats = monthStats(days);
+    const meta: string[][] = [
+      [`Task Records Export`],
+      [`Task: ${exportLabel}`],
+      [`Month: ${monthLabel}`],
+      [`Generated: ${format(new Date(), 'dd MMM yyyy HH:mm')}`],
+      [`Marked: ${stats.yes}  |  Missed: ${stats.no}  |  Completion Rate: ${stats.rate}%`],
+      [],
+    ];
+    const rows = [...meta, ...buildExportRows()];
+    downloadCSV(
+      `task-records-${exportLabel.replace(/\s+/g, '_')}-${month}.csv`,
+      rows
+    );
     toast.success('Exported CSV');
+  };
+
+  const exportPDF = () => {
+    const rows = buildExportRows();
+    const stats = monthStats(days);
+    const doc = new jsPDF({ orientation: rows[0].length > 4 ? 'landscape' : 'portrait', unit: 'pt', format: 'a4' });
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const margin = 32;
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(16);
+    doc.text('Task Records', margin, margin + 4);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.text(`Task: ${exportLabel}`, margin, margin + 22);
+    doc.text(`Month: ${monthLabel}`, margin, margin + 36);
+    doc.text(`Generated: ${format(new Date(), 'dd MMM yyyy HH:mm')}`, margin, margin + 50);
+    doc.text(
+      `Marked: ${stats.yes}   Missed: ${stats.no}   Completion Rate: ${stats.rate}%`,
+      margin,
+      margin + 64
+    );
+
+    const header = rows[0];
+    const body = rows.slice(1);
+    const colCount = header.length;
+    const tableWidth = pageWidth - margin * 2;
+    // Date and Day columns slightly wider
+    const fixedCols = taskFilter === 'all' ? 2 : 2;
+    const fixedWidth = 80 + 70;
+    const dynamicWidth = (tableWidth - fixedWidth) / (colCount - fixedCols);
+    const colWidths = header.map((_, i) =>
+      i === 0 ? 80 : i === 1 ? 70 : dynamicWidth
+    );
+
+    let y = margin + 90;
+    const rowH = 18;
+
+    const drawHeader = () => {
+      doc.setFillColor(240, 240, 245);
+      doc.rect(margin, y, tableWidth, rowH, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.setTextColor(40);
+      let x = margin;
+      header.forEach((h, i) => {
+        doc.text(String(h), x + 4, y + 12, { maxWidth: colWidths[i] - 6 });
+        x += colWidths[i];
+      });
+      y += rowH;
+      doc.setFont('helvetica', 'normal');
+    };
+
+    drawHeader();
+
+    body.forEach((r) => {
+      if (y + rowH > pageHeight - margin) {
+        doc.addPage();
+        y = margin;
+        drawHeader();
+      }
+      let x = margin;
+      doc.setDrawColor(220);
+      doc.line(margin, y, margin + tableWidth, y);
+      r.forEach((cell, i) => {
+        const val = String(cell);
+        if (i >= fixedCols) {
+          if (val === 'Yes') doc.setTextColor(22, 163, 74);
+          else if (val === 'No') doc.setTextColor(220, 38, 38);
+          else doc.setTextColor(120);
+        } else {
+          doc.setTextColor(40);
+        }
+        doc.text(val, x + 4, y + 12, { maxWidth: colWidths[i] - 6 });
+        x += colWidths[i];
+      });
+      y += rowH;
+    });
+
+    doc.save(`task-records-${exportLabel.replace(/\s+/g, '_')}-${month}.pdf`);
+    toast.success('Exported PDF');
   };
 
   const monthStats = (monthDays: Date[]) => {
@@ -221,9 +328,14 @@ export const TaskRecordsPage = () => {
               </p>
             </div>
           </div>
-          <Button onClick={exportCurrent} variant="outline" className="gap-2">
-            <Download className="h-4 w-4" /> Export CSV
-          </Button>
+          <div className="flex gap-2">
+            <Button onClick={exportCurrent} variant="outline" className="gap-2">
+              <Download className="h-4 w-4" /> CSV
+            </Button>
+            <Button onClick={exportPDF} variant="outline" className="gap-2">
+              <FileText className="h-4 w-4" /> PDF
+            </Button>
+          </div>
         </div>
 
         <GlassCard className="p-3 sm:p-4">
