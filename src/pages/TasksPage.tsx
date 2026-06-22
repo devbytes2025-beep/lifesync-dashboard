@@ -21,7 +21,7 @@ import { TaskCategoryFilter } from '@/components/tasks/TaskCategoryFilter';
 import { TaskPreviewModal } from '@/components/tasks/TaskPreviewModal';
 import { GoalTemplatesModal } from '@/components/gamification/GoalTemplatesModal';
 import { toast } from 'sonner';
-import { Plus, Flame, CheckCircle, Trash2, Target, Calendar, AlertTriangle, MessageSquare, Lightbulb, Zap, Eye } from 'lucide-react';
+import { Plus, Flame, CheckCircle, Trash2, Target, Calendar, AlertTriangle, MessageSquare, Lightbulb, Zap, Eye, Table as TableIcon } from 'lucide-react';
 import { TaskCategory, TaskType, categoryColors } from '@/types';
 import { Database } from '@/integrations/supabase/types';
  import { DeleteConfirmDialog } from '@/components/ui/DeleteConfirmDialog';
