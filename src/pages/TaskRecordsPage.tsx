@@ -11,7 +11,8 @@ import {
   isBefore,
   startOfDay,
 } from 'date-fns';
-import { ArrowLeft, Download, Table as TableIcon, GitCompare } from 'lucide-react';
+import { ArrowLeft, Download, FileText, Table as TableIcon, GitCompare } from 'lucide-react';
+import jsPDF from 'jspdf';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { GlassCard } from '@/components/ui/GlassCard';
