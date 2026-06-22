@@ -10,6 +10,7 @@ import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import Dashboard from "./pages/Dashboard";
 import TasksPage from "./pages/TasksPage";
+import TaskRecordsPage from "./pages/TaskRecordsPage";
 import TodosPage from "./pages/TodosPage";
 import ExpensesPage from "./pages/ExpensesPage";
 import DiaryPage from "./pages/DiaryPage";
