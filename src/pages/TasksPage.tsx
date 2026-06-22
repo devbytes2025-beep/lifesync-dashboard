@@ -31,6 +31,7 @@ type TaskCompletionRow = Database['public']['Tables']['task_completions']['Row']
 
 export const TasksPage = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const { playClick, playSuccess, playCelebration, playComplete, playPop } = useAudio();
   const { addXP, checkAndAwardBadges } = useGamification();
   const queryClient = useQueryClient();
