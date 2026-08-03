@@ -423,6 +423,68 @@ export type Database = {
         }
         Relationships: []
       }
+      season_xp: {
+        Row: {
+          created_at: string
+          id: string
+          season_id: string
+          updated_at: string
+          user_id: string
+          xp: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          season_id: string
+          updated_at?: string
+          user_id: string
+          xp?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          season_id?: string
+          updated_at?: string
+          user_id?: string
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "season_xp_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seasons: {
+        Row: {
+          created_at: string
+          ends_on: string
+          id: string
+          is_active: boolean
+          name: string
+          starts_on: string
+        }
+        Insert: {
+          created_at?: string
+          ends_on: string
+          id?: string
+          is_active?: boolean
+          name: string
+          starts_on: string
+        }
+        Update: {
+          created_at?: string
+          ends_on?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          starts_on?: string
+        }
+        Relationships: []
+      }
       seo_alerts: {
         Row: {
           alert_type: string
@@ -835,6 +897,10 @@ export type Database = {
         Args: { _badge_id: string; _user_id: string }
         Returns: boolean
       }
+      award_task_xp: {
+        Args: { _completed_date?: string; _task_id: string }
+        Returns: Json
+      }
       award_xp: {
         Args: {
           _amount: number
@@ -846,6 +912,7 @@ export type Database = {
       }
       check_and_award_badges: { Args: { _user_id: string }; Returns: Json }
       claim_admin_role: { Args: never; Returns: boolean }
+      ensure_current_season: { Args: never; Returns: string }
       get_my_secret_key: { Args: never; Returns: string }
       has_role: {
         Args: {
@@ -854,10 +921,25 @@ export type Database = {
         }
         Returns: boolean
       }
+      level_from_xp: { Args: { _xp: number }; Returns: number }
+      level_xp_required: { Args: { _level: number }; Returns: number }
+      season_leaderboard: {
+        Args: { _limit?: number }
+        Returns: {
+          avatar_url: string
+          is_me: boolean
+          level: number
+          rank: number
+          user_id: string
+          username: string
+          xp: number
+        }[]
+      }
       validate_secret_key: {
         Args: { _candidate_key: string; _user_id: string }
         Returns: boolean
       }
+      xp_to_reach_level: { Args: { _level: number }; Returns: number }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
