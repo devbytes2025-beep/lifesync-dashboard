@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { XPProgressCard } from '@/components/gamification/XPProgressCard';
 import { BadgesDisplay } from '@/components/gamification/BadgesDisplay';
+import { SeasonLeaderboard } from '@/components/gamification/SeasonLeaderboard';
 import { AffirmationCard } from '@/components/gamification/AffirmationCard';
 import { BrokenStreaksSection } from '@/components/dashboard/BrokenStreaksSection';
 import { ProgressReportModal } from '@/components/reports/ProgressReportModal';
@@ -252,6 +253,7 @@ export const Dashboard = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <XPProgressCard />
           <AffirmationCard />
+          <SeasonLeaderboard />
         </div>
 
         {/* Active Challenges Section */}

@@ -11,6 +11,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useGamification } from '@/hooks/useGamification';
 import { toast } from 'sonner';
 import { MoodType, moodEmojis } from '@/types';
+import { CinematicCelebration, type CelebrationPayload } from '@/components/gamification/CinematicCelebration';
 
 interface Task {
   id: string;
@@ -38,10 +39,11 @@ export const CalendarTaskModal = ({
   mood
 }: CalendarTaskModalProps) => {
   const { user } = useAuth();
-  const { checkAndAwardBadges } = useGamification();
+  const { awardTaskXP, checkAndAwardBadges } = useGamification();
   const queryClient = useQueryClient();
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [remarks, setRemarks] = useState('');
+  const [celebration, setCelebration] = useState<CelebrationPayload | null>(null);
 
   const completeTask = useMutation({
     mutationFn: async ({
@@ -83,12 +85,29 @@ export const CalendarTaskModal = ({
         }
       }
     },
-    onSuccess: async () => {
+    onSuccess: async (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['task_completions'] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       setSelectedTaskId(null);
       setRemarks('');
-      toast.success('Task marked as complete! 🎉');
+      try {
+        const award = await awardTaskXP({
+          taskId: variables.taskId,
+          completedDate: variables.completedDate,
+        });
+        setCelebration({
+          title: 'Task Marked Done!',
+          amount: award?.amount ?? 10,
+          base_xp: award?.base_xp,
+          streak_bonus: award?.streak_bonus,
+          combo_bonus: award?.combo_bonus,
+          streak_count: award?.streak_count,
+          leveled_up: award?.leveled_up,
+          new_level: award?.new_level,
+        });
+      } catch (e) {
+        toast.success('Task marked as complete! 🎉');
+      }
       try {
         await checkAndAwardBadges();
       } catch (e) {
@@ -134,6 +153,8 @@ export const CalendarTaskModal = ({
   if (!selectedDate) return null;
 
   return (
+    <>
+    <CinematicCelebration payload={celebration} onClose={() => setCelebration(null)} />
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="glass-card border-white/20 max-w-lg mx-4 sm:mx-auto max-h-[80vh] overflow-y-auto">
         <DialogHeader>
@@ -241,5 +262,6 @@ export const CalendarTaskModal = ({
         </div>
       </DialogContent>
     </Dialog>
+    </>
   );
 };

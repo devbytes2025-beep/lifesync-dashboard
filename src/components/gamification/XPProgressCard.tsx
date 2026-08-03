@@ -1,12 +1,26 @@
 import { motion } from 'framer-motion';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Progress } from '@/components/ui/progress';
-import { Zap, TrendingUp, Award } from 'lucide-react';
+import { Zap, TrendingUp } from 'lucide-react';
 import { useGamification } from '@/hooks/useGamification';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 
 export const XPProgressCard = () => {
-  const { gamification, gamificationLoading, xpProgress, currentLevelXP, earnedBadges } = useGamification();
+  const {
+    gamification,
+    gamificationLoading,
+    xpProgress,
+    currentLevelXP,
+    xpForNextLevel,
+    xpRemaining,
+    level,
+    tier,
+    nextTier,
+    earnedBadges,
+    seasonXp,
+    season,
+  } = useGamification();
 
   if (gamificationLoading) {
     return (
@@ -47,7 +61,11 @@ export const XPProgressCard = () => {
               </motion.div>
               <div>
                 <h3 className="font-semibold text-sm">Experience Points</h3>
-                <p className="text-xs text-muted-foreground">Keep earning to level up!</p>
+                <p className="text-xs text-muted-foreground">
+                  {nextTier
+                    ? `${nextTier.minLevel - level} level${nextTier.minLevel - level === 1 ? '' : 's'} to ${nextTier.name}`
+                    : 'Legendary status reached'}
+                </p>
               </div>
             </div>
             <motion.div 
@@ -61,15 +79,34 @@ export const XPProgressCard = () => {
             </motion.div>
           </div>
 
+          {/* Tier badge */}
+          <div className="mb-3 flex items-center gap-2">
+            <span
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r px-3 py-1 text-xs font-semibold ring-1',
+                tier.gradient,
+                tier.ring,
+                tier.text
+              )}
+            >
+              <span>{tier.icon}</span> {tier.name} Tier
+            </span>
+            {season && (
+              <span className="rounded-full bg-muted/60 px-3 py-1 text-xs text-muted-foreground">
+                {season.name}: {seasonXp} XP
+              </span>
+            )}
+          </div>
+
           {/* Level Progress */}
           <div className="mb-4">
             <div className="flex items-center justify-between text-sm mb-2">
               <span className="flex items-center gap-1">
                 <TrendingUp className="h-4 w-4 text-muted-foreground" />
-                Level {gamification?.current_level || 1}
+                Level {level}
               </span>
               <span className="text-muted-foreground">
-                {currentLevelXP}/{gamification?.xp_for_next_level || 100} XP
+                {currentLevelXP}/{xpForNextLevel} XP
               </span>
             </div>
             <div className="relative">
@@ -82,6 +119,9 @@ export const XPProgressCard = () => {
                 transition={{ duration: 2, repeat: Infinity }}
               />
             </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {xpRemaining} XP to level {level + 1}
+            </p>
           </div>
 
           {/* Quick Stats */}
@@ -92,7 +132,7 @@ export const XPProgressCard = () => {
                 animate={{ scale: [1, 1.05, 1] }}
                 transition={{ duration: 2, repeat: Infinity }}
               >
-                {gamification?.current_level || 1}
+                {level}
               </motion.p>
               <p className="text-xs text-muted-foreground">Level</p>
             </div>
@@ -102,7 +142,7 @@ export const XPProgressCard = () => {
                 animate={{ scale: [1, 1.05, 1] }}
                 transition={{ duration: 2, repeat: Infinity, delay: 0.3 }}
               >
-                {gamification?.total_badges || 0}
+                {earnedBadges.length}
               </motion.p>
               <p className="text-xs text-muted-foreground">Badges</p>
             </div>
@@ -112,9 +152,9 @@ export const XPProgressCard = () => {
                 animate={{ scale: [1, 1.05, 1] }}
                 transition={{ duration: 2, repeat: Infinity, delay: 0.6 }}
               >
-                {earnedBadges.length}
+                {seasonXp}
               </motion.p>
-              <p className="text-xs text-muted-foreground">Earned</p>
+              <p className="text-xs text-muted-foreground">Season XP</p>
             </div>
           </div>
         </div>

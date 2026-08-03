@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Celebration, MiniCelebration } from '@/components/ui/Celebration';
+import { CinematicCelebration, type CelebrationPayload } from '@/components/gamification/CinematicCelebration';
 import { PageTransition, staggerContainer, staggerItem } from '@/components/ui/PageTransition';
 import { TaskProgressBar } from '@/components/tasks/TaskProgressBar';
 import { TaskCategoryFilter } from '@/components/tasks/TaskCategoryFilter';
@@ -33,7 +34,7 @@ export const TasksPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { playClick, playSuccess, playCelebration, playComplete, playPop } = useAudio();
-  const { addXP, checkAndAwardBadges } = useGamification();
+  const { awardTaskXP, checkAndAwardBadges } = useGamification();
   const queryClient = useQueryClient();
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isCompleteOpen, setIsCompleteOpen] = useState(false);
@@ -41,6 +42,7 @@ export const TasksPage = () => {
   const [previewTask, setPreviewTask] = useState<TaskRow | null>(null);
   const [showCelebration, setShowCelebration] = useState(false);
   const [showMiniCelebration, setShowMiniCelebration] = useState(false);
+  const [celebration, setCelebration] = useState<CelebrationPayload | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<TaskCategory | 'all'>('all');
   const [formData, setFormData] = useState({
     name: '',
@@ -142,26 +144,41 @@ export const TasksPage = () => {
           last_completed_at: new Date().toISOString(),
         }).eq('id', taskId);
       }
+      return { taskId, taskName: task?.name };
     },
-    onSuccess: async () => {
+    onSuccess: async (result) => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['task_completions'] });
       setIsCompleteOpen(false);
       setSelectedTask(null);
       setCompleteData({ remarks: '' });
-      setShowCelebration(true);
-      playCelebration();
-      
-      // Award XP for task completion
+
+      // Award XP (base + streak + combo bonuses computed server-side)
       try {
-        await addXP({ amount: 10, source: 'task_completion' });
-        // Check if user qualifies for any new badges
-        await checkAndAwardBadges();
+        const award = await awardTaskXP({ taskId: result.taskId });
+        setCelebration({
+          title: 'Task Complete!',
+          subtitle: result.taskName,
+          amount: award?.amount ?? 10,
+          base_xp: award?.base_xp,
+          streak_bonus: award?.streak_bonus,
+          combo_bonus: award?.combo_bonus,
+          combo_count: award?.combo_count,
+          streak_count: (award?.streak_count ?? 0) + 1,
+          leveled_up: award?.leveled_up,
+          new_level: award?.new_level,
+        });
+
+        const awarded = await checkAndAwardBadges();
+        awarded.forEach((name, i) =>
+          setTimeout(() => toast.success(`🏆 Badge unlocked: ${name}`, { duration: 5000 }), 900 * (i + 1))
+        );
       } catch (e) {
         console.log('XP not awarded:', e);
+        setShowCelebration(true);
+        playCelebration();
+        toast.success('Task completed! 🎉');
       }
-      
-      toast.success('Task completed! +10 XP 🎉');
     },
     onError: () => toast.error('Failed to complete task'),
   });
@@ -198,6 +215,7 @@ export const TasksPage = () => {
       <div className="space-y-4 sm:space-y-6">
         <Celebration show={showCelebration} onComplete={() => setShowCelebration(false)} />
         <MiniCelebration show={showMiniCelebration} onComplete={() => setShowMiniCelebration(false)} />
+        <CinematicCelebration payload={celebration} onClose={() => setCelebration(null)} />
         
         <motion.div 
           className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
