@@ -38,10 +38,11 @@ export const CalendarTaskModal = ({
   mood
 }: CalendarTaskModalProps) => {
   const { user } = useAuth();
-  const { checkAndAwardBadges } = useGamification();
+  const { awardTaskXP, checkAndAwardBadges } = useGamification();
   const queryClient = useQueryClient();
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [remarks, setRemarks] = useState('');
+  const [celebration, setCelebration] = useState<CelebrationPayload | null>(null);
 
   const completeTask = useMutation({
     mutationFn: async ({
