@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { XPProgressCard } from '@/components/gamification/XPProgressCard';
 import { BadgesDisplay } from '@/components/gamification/BadgesDisplay';
+import { SeasonLeaderboard } from '@/components/gamification/SeasonLeaderboard';
 import { AffirmationCard } from '@/components/gamification/AffirmationCard';
 import { BrokenStreaksSection } from '@/components/dashboard/BrokenStreaksSection';
 import { ProgressReportModal } from '@/components/reports/ProgressReportModal';
