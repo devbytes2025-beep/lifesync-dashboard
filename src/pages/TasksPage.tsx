@@ -215,6 +215,7 @@ export const TasksPage = () => {
       <div className="space-y-4 sm:space-y-6">
         <Celebration show={showCelebration} onComplete={() => setShowCelebration(false)} />
         <MiniCelebration show={showMiniCelebration} onComplete={() => setShowMiniCelebration(false)} />
+        <CinematicCelebration payload={celebration} onClose={() => setCelebration(null)} />
         
         <motion.div 
           className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
