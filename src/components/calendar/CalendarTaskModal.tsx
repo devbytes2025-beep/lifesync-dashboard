@@ -83,12 +83,29 @@ export const CalendarTaskModal = ({
         }
       }
     },
-    onSuccess: async () => {
+    onSuccess: async (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['task_completions'] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       setSelectedTaskId(null);
       setRemarks('');
-      toast.success('Task marked as complete! 🎉');
+      try {
+        const award = await awardTaskXP({
+          taskId: variables.taskId,
+          completedDate: variables.completedDate,
+        });
+        setCelebration({
+          title: 'Task Marked Done!',
+          amount: award?.amount ?? 10,
+          base_xp: award?.base_xp,
+          streak_bonus: award?.streak_bonus,
+          combo_bonus: award?.combo_bonus,
+          streak_count: award?.streak_count,
+          leveled_up: award?.leveled_up,
+          new_level: award?.new_level,
+        });
+      } catch (e) {
+        toast.success('Task marked as complete! 🎉');
+      }
       try {
         await checkAndAwardBadges();
       } catch (e) {
