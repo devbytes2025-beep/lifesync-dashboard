@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { toast } from 'sonner';
+import { describeProgress } from '@/lib/gamification';
 
 interface Badge {
   id: string;
@@ -34,6 +35,32 @@ interface XPHistory {
   xp_amount: number;
   source: string;
   created_at: string;
+}
+
+export interface AwardResult {
+  amount: number;
+  new_total_xp: number;
+  old_level: number;
+  new_level: number;
+  xp_for_next_level: number;
+  xp_into_level: number;
+  leveled_up: boolean;
+  season_xp: number;
+  base_xp?: number;
+  streak_bonus?: number;
+  combo_bonus?: number;
+  combo_count?: number;
+  streak_count?: number;
+}
+
+export interface LeaderboardRow {
+  rank: number;
+  user_id: string;
+  username: string;
+  avatar_url: string | null;
+  xp: number;
+  level: number;
+  is_me: boolean;
 }
 
 export const useGamification = () => {
@@ -107,6 +134,57 @@ export const useGamification = () => {
     enabled: !!user,
   });
 
+  // Current season + this user's season points
+  const { data: season } = useQuery({
+    queryKey: ['current_season'],
+    queryFn: async () => {
+      const today = new Date().toISOString().slice(0, 10);
+      const { data, error } = await supabase
+        .from('seasons')
+        .select('*')
+        .lte('starts_on', today)
+        .gte('ends_on', today)
+        .order('starts_on', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user,
+  });
+
+  const { data: seasonXp = 0 } = useQuery({
+    queryKey: ['season_xp', user?.id, season?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('season_xp')
+        .select('xp')
+        .eq('user_id', user!.id)
+        .eq('season_id', season!.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data?.xp ?? 0;
+    },
+    enabled: !!user && !!season?.id,
+  });
+
+  const { data: leaderboard = [], isLoading: leaderboardLoading } = useQuery({
+    queryKey: ['season_leaderboard', season?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('season_leaderboard', { _limit: 25 });
+      if (error) throw error;
+      return (data ?? []) as LeaderboardRow[];
+    },
+    enabled: !!user,
+  });
+
+  const invalidateAll = () => {
+    queryClient.invalidateQueries({ queryKey: ['user_gamification'] });
+    queryClient.invalidateQueries({ queryKey: ['xp_history'] });
+    queryClient.invalidateQueries({ queryKey: ['season_xp'] });
+    queryClient.invalidateQueries({ queryKey: ['season_leaderboard'] });
+  };
+
   // Server-side XP awarding via RPC
   const addXP = useMutation({
     mutationFn: async ({ amount, source, sourceId }: { amount: number; source: string; sourceId?: string }) => {
@@ -120,18 +198,22 @@ export const useGamification = () => {
       });
 
       if (error) throw error;
-
-      const result = data as { new_total_xp: number; new_level: number; leveled_up: boolean };
-      if (result?.leveled_up) {
-        toast.success(`🎉 Level Up! You're now level ${result.new_level}!`, { duration: 4000 });
-      }
-
-      return result;
+      return data as unknown as AwardResult;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['user_gamification'] });
-      queryClient.invalidateQueries({ queryKey: ['xp_history'] });
+    onSuccess: invalidateAll,
+  });
+
+  // Task completion XP with streak + combo bonuses (all computed server-side)
+  const awardTaskXP = useMutation({
+    mutationFn: async ({ taskId, completedDate }: { taskId: string; completedDate?: string }) => {
+      const { data, error } = await supabase.rpc('award_task_xp', {
+        _task_id: taskId,
+        _completed_date: completedDate ?? null,
+      });
+      if (error) throw error;
+      return data as unknown as AwardResult;
     },
+    onSuccess: invalidateAll,
   });
 
   // Server-side badge awarding via RPC
@@ -152,14 +234,13 @@ export const useGamification = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user_badges'] });
-      queryClient.invalidateQueries({ queryKey: ['user_gamification'] });
-      queryClient.invalidateQueries({ queryKey: ['xp_history'] });
+      invalidateAll();
     },
   });
 
-  // Server-side badge checking via RPC
-  const checkAndAwardBadges = async () => {
-    if (!user) return;
+  // Server-side badge checking via RPC — returns names of newly earned badges
+  const checkAndAwardBadges = async (): Promise<string[]> => {
+    if (!user) return [];
 
     try {
       const { data, error } = await supabase.rpc('check_and_award_badges', {
@@ -169,23 +250,19 @@ export const useGamification = () => {
       if (error) throw error;
 
       const result = data as { awarded_badges: string[] };
-      if (result?.awarded_badges?.length > 0) {
+      const awarded = result?.awarded_badges ?? [];
+      if (awarded.length > 0) {
         queryClient.invalidateQueries({ queryKey: ['user_badges'] });
-        queryClient.invalidateQueries({ queryKey: ['user_gamification'] });
-        queryClient.invalidateQueries({ queryKey: ['xp_history'] });
+        invalidateAll();
       }
+      return awarded;
     } catch (e) {
       console.error('Badge check error:', e);
+      return [];
     }
   };
 
-  const xpProgress = gamification
-    ? ((gamification.total_xp % gamification.xp_for_next_level) / gamification.xp_for_next_level) * 100
-    : 0;
-
-  const currentLevelXP = gamification
-    ? gamification.total_xp % gamification.xp_for_next_level
-    : 0;
+  const progress = describeProgress(gamification?.total_xp ?? 0);
 
   return {
     gamification,
@@ -193,9 +270,21 @@ export const useGamification = () => {
     allBadges,
     earnedBadges,
     xpHistory,
-    xpProgress,
-    currentLevelXP,
+    // derived from the shared XP curve
+    level: progress.level,
+    tier: progress.tier,
+    nextTier: progress.nextTier,
+    xpProgress: progress.progress,
+    currentLevelXP: progress.xpIntoLevel,
+    xpForNextLevel: progress.xpForNextLevel,
+    xpRemaining: progress.xpRemaining,
+    // seasons + leaderboard
+    season,
+    seasonXp,
+    leaderboard,
+    leaderboardLoading,
     addXP: addXP.mutateAsync,
+    awardTaskXP: awardTaskXP.mutateAsync,
     awardBadge: awardBadge.mutateAsync,
     checkAndAwardBadges,
   };
