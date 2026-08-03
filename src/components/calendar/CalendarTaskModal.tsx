@@ -11,6 +11,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useGamification } from '@/hooks/useGamification';
 import { toast } from 'sonner';
 import { MoodType, moodEmojis } from '@/types';
+import { CinematicCelebration, type CelebrationPayload } from '@/components/gamification/CinematicCelebration';
 
 interface Task {
   id: string;
