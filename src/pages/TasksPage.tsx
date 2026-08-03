@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Celebration, MiniCelebration } from '@/components/ui/Celebration';
+import { CinematicCelebration, type CelebrationPayload } from '@/components/gamification/CinematicCelebration';
 import { PageTransition, staggerContainer, staggerItem } from '@/components/ui/PageTransition';
 import { TaskProgressBar } from '@/components/tasks/TaskProgressBar';
 import { TaskCategoryFilter } from '@/components/tasks/TaskCategoryFilter';
