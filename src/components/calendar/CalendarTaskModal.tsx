@@ -153,6 +153,8 @@ export const CalendarTaskModal = ({
   if (!selectedDate) return null;
 
   return (
+    <>
+    <CinematicCelebration payload={celebration} onClose={() => setCelebration(null)} />
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="glass-card border-white/20 max-w-lg mx-4 sm:mx-auto max-h-[80vh] overflow-y-auto">
         <DialogHeader>
