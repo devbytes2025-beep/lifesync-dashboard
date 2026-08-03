@@ -262,5 +262,6 @@ export const CalendarTaskModal = ({
         </div>
       </DialogContent>
     </Dialog>
+    </>
   );
 };
