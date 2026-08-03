@@ -41,6 +41,7 @@ export const TasksPage = () => {
   const [previewTask, setPreviewTask] = useState<TaskRow | null>(null);
   const [showCelebration, setShowCelebration] = useState(false);
   const [showMiniCelebration, setShowMiniCelebration] = useState(false);
+  const [celebration, setCelebration] = useState<CelebrationPayload | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<TaskCategory | 'all'>('all');
   const [formData, setFormData] = useState({
     name: '',
