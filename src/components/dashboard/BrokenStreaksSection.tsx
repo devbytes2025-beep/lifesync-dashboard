@@ -5,7 +5,7 @@ import { AlertTriangle, Flame, Calendar, ArrowRight, MessageSquare, Plus, Skull 
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router-compat';
 import { useBrokenStreaks } from '@/hooks/useBrokenStreaks';
 import { StreakExplanationModal } from './StreakExplanationModal';
 import { useQuery } from '@tanstack/react-query';

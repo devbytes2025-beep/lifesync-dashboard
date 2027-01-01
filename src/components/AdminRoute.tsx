@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router-dom';
+import { Navigate } from '@/lib/router-compat';
 import { useAuthStore } from '@/store/authStore';
 
 export const AdminRoute = ({ children }: { children: React.ReactNode }) => {

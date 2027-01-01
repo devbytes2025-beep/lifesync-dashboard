@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link } from '@/lib/router-compat';
 import { ArrowLeft, Mail, Calendar, CheckSquare, ListTodo, DollarSign, Trophy, BookOpen, Activity, Award } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { format, parseISO, isValid } from 'date-fns';

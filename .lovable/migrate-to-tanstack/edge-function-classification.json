@@ -1,0 +1,5 @@
+{"functions": [
+  {"name": "grammar-check", "classification": "internal-only", "signal": "called from src/components/diary/GrammarChecker.tsx", "outcome": "left"},
+  {"name": "seo-fetch-report", "classification": "internal-only", "signal": "called from src/pages/SeoPage.tsx", "outcome": "left"},
+  {"name": "seo-monitor", "classification": "cron target", "signal": "cron.schedule + net.http_post in supabase/migrations/20260515065027_b360b6a8-59d3-48e7-b9ee-8615345289e1.sql; also invoked from src/pages/SeoPage.tsx", "outcome": "left"}
+]}

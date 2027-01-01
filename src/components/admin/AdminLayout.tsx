@@ -1,4 +1,4 @@
-import { Outlet, Navigate, NavLink, useNavigate } from 'react-router-dom';
+import { Outlet, Navigate, NavLink, useNavigate } from '@/lib/router-compat';
 import { Shield, LayoutDashboard, Users, Search, AlertTriangle, LogOut, ArrowLeft } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { useAuth } from '@/hooks/useAuth';

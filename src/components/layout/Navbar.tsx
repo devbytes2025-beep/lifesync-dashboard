@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from '@/lib/router-compat';
 import { motion } from 'framer-motion';
 import { Menu, X, LogOut, User, Settings, Moon, Sun, Sparkles, PanelLeft, Search } from 'lucide-react';
 import { useState } from 'react';
