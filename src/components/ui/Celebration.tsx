@@ -108,7 +108,7 @@ export const Celebration = ({ show, onComplete, type = 'both', duration = 2000 }
             id: i,
             x: Math.random() * window.innerWidth,
             y: Math.random() * window.innerHeight * 0.6,
-            color: ['#FFD700', '#FF69B4', '#00BFFF', '#FF4500', '#32CD32'][Math.floor(Math.random() * 5)],
+            color: ['#FFD700', '#FF69B4', '#00BFFF', '#FF4500', '#32CD32'][Math.floor(Math.random() * 5)] ?? '#FFD700',
             size: 12 + Math.random() * 16,
             delay: Math.random() * 0.5,
           });
@@ -124,7 +124,7 @@ export const Celebration = ({ show, onComplete, type = 'both', duration = 2000 }
             id: i,
             x: window.innerWidth * (0.2 + Math.random() * 0.6),
             y: window.innerHeight * (0.2 + Math.random() * 0.3),
-            color: ['#FF6B6B', '#4ECDC4', '#FFE66D', '#A78BFA', '#F687B3'][i],
+            color: ['#FF6B6B', '#4ECDC4', '#FFE66D', '#A78BFA', '#F687B3'][i] ?? '#FFD700',
           });
         }
         setFireworks(newFireworks);
@@ -138,6 +138,7 @@ export const Celebration = ({ show, onComplete, type = 'both', duration = 2000 }
       
       return () => clearTimeout(timeout);
     }
+    return undefined;
   }, [show, type, duration, onComplete, playCelebration]);
 
   return (
@@ -181,7 +182,7 @@ export const MiniCelebration = ({ show, x, y, onComplete }: { show: boolean; x?:
           id: i,
           x: centerX + Math.cos(angle) * distance,
           y: centerY + Math.sin(angle) * distance,
-          color: ['#FFD700', '#FF69B4', '#00BFFF', '#32CD32'][i % 4],
+          color: ['#FFD700', '#FF69B4', '#00BFFF', '#32CD32'][i % 4] ?? '#FFD700',
           size: 10 + Math.random() * 8,
           delay: i * 0.05,
         });
@@ -195,6 +196,7 @@ export const MiniCelebration = ({ show, x, y, onComplete }: { show: boolean; x?:
       
       return () => clearTimeout(timeout);
     }
+    return undefined;
   }, [show, x, y, onComplete, playSuccess]);
 
   return (

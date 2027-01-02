@@ -262,6 +262,7 @@ export const useAudio = () => {
       document.addEventListener('click', initOnInteraction);
       return () => document.removeEventListener('click', initOnInteraction);
     }
+    return undefined;
   }, []);
 
   const playSound = useCallback((sound: SoundType, volume: number = 1) => {

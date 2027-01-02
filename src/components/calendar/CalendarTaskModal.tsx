@@ -20,7 +20,7 @@ interface Task {
   completed: boolean;
   completion?: {
     remarks: string;
-  } | null;
+  } | null | undefined;
 }
 
 interface CalendarTaskModalProps {
@@ -28,7 +28,7 @@ interface CalendarTaskModalProps {
   onClose: () => void;
   selectedDate: Date | null;
   tasks: Task[];
-  mood?: { mood: string } | null;
+  mood?: { mood: string } | null | undefined;
 }
 
 export const CalendarTaskModal = ({ 

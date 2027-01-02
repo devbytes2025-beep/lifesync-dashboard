@@ -45,7 +45,7 @@ export const AdminLayout = () => {
             <NavLink
               key={item.to}
               to={item.to}
-              end={item.end}
+              end={item.end ?? false}
               className={({ isActive }) =>
                 cn(
                   'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors',
@@ -104,7 +104,7 @@ export const AdminLayout = () => {
             <NavLink
               key={item.to}
               to={item.to}
-              end={item.end}
+              end={item.end ?? false}
               className={({ isActive }) =>
                 cn(
                   'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs whitespace-nowrap',

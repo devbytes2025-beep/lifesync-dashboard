@@ -34,7 +34,7 @@ export const useGoalTemplates = () => {
     if (!acc[template.category]) {
       acc[template.category] = [];
     }
-    acc[template.category].push(template);
+    (acc[template.category] ??= []).push(template);
     return acc;
   }, {} as Record<string, GoalTemplate[]>);
 

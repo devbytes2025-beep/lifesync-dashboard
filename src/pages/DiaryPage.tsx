@@ -389,7 +389,7 @@ export const DiaryPage = () => {
           </div>
           <div>
             <p className="text-xl sm:text-2xl font-bold truncate">
-              {entries.length > 0 ? format(new Date(entries[0].entry_date), 'MMM d') : '-'}
+              {entries[0] ? format(new Date(entries[0].entry_date), 'MMM d') : '-'}
             </p>
             <p className="text-xs sm:text-sm text-muted-foreground">Last Entry</p>
           </div>

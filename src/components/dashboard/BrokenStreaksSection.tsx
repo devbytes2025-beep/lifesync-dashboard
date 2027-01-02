@@ -43,7 +43,7 @@ export const BrokenStreaksSection = () => {
     taskId: string;
     taskName: string;
     breakDate: string;
-    existingExplanation?: string;
+    existingExplanation?: string | undefined;
   }>({ open: false, taskId: '', taskName: '', breakDate: '' });
 
   // Fetch existing explanations
@@ -171,7 +171,7 @@ export const BrokenStreaksSection = () => {
                       </div>
 
                       {/* Scary motivational comment */}
-                      <div className="mt-2 p-2 rounded bg-red-500/10 border border-red-500/20">
+                      <div className="mt-2 p-2 rounded-sm bg-red-500/10 border border-red-500/20">
                         <p className="text-xs text-red-400 font-medium leading-relaxed">{scaryComment}</p>
                       </div>
                       
@@ -181,7 +181,7 @@ export const BrokenStreaksSection = () => {
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <div 
-                                className="mt-2 p-2 rounded bg-muted/50 cursor-pointer hover:bg-muted/70 transition-colors"
+                                className="mt-2 p-2 rounded-sm bg-muted/50 cursor-pointer hover:bg-muted/70 transition-colors"
                                 onClick={() => openExplanationModal(streak.taskId, streak.taskName, streak.breakDate)}
                               >
                                 <p className="text-xs flex items-start gap-1.5">

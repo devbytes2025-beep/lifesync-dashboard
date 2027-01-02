@@ -82,7 +82,7 @@ export const AdminAlerts = () => {
       ) : (
         <ul className="space-y-3">
           {alerts.map(a => {
-            const style = severityStyle[a.severity] || severityStyle.info;
+            const style = severityStyle[a.severity] ?? { wrap: 'border-sky-500/40 bg-sky-500/10', icon: Info, color: 'text-sky-400' };
             const Icon = style.icon;
             return (
               <li key={a.id} className={`border rounded-xl p-4 ${style.wrap} ${a.resolved ? 'opacity-60' : ''}`}>
@@ -91,11 +91,11 @@ export const AdminAlerts = () => {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-semibold text-white">{a.title}</span>
-                      <span className={`text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded ${style.color} border border-current/30`}>
+                      <span className={`text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-sm ${style.color} border border-current/30`}>
                         {a.severity}
                       </span>
                       {a.resolved && (
-                        <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded text-emerald-400 border border-emerald-500/30">
+                        <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-sm text-emerald-400 border border-emerald-500/30">
                           Resolved
                         </span>
                       )}

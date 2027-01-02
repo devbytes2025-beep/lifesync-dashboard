@@ -8,7 +8,7 @@ interface Todo {
   id: string;
   text: string;
   due_date: string;
-  is_completed: boolean;
+  is_completed: boolean | null;
 }
 
 interface Challenge {
@@ -23,7 +23,7 @@ interface DiaryEntry {
   id: string;
   subject: string;
   entry_date: string;
-  emoji?: string;
+  emoji?: string | null;
 }
 
 interface Mood {
@@ -115,7 +115,7 @@ export const MonthEventsSummary = ({
           </h4>
           <div className="space-y-1">
             {pendingTodos.map(todo => (
-              <div key={todo.id} className="flex items-center gap-2 text-sm p-2 rounded bg-muted/30">
+              <div key={todo.id} className="flex items-center gap-2 text-sm p-2 rounded-sm bg-muted/30">
                 <div className="w-1.5 h-1.5 rounded-full bg-orange-500 flex-shrink-0" />
                 <span className="truncate flex-1">{todo.text}</span>
                 <span className="text-xs text-muted-foreground flex-shrink-0">
@@ -136,7 +136,7 @@ export const MonthEventsSummary = ({
           </h4>
           <div className="space-y-1">
             {activeChallenges.map(challenge => (
-              <div key={challenge.id} className="flex items-center gap-2 text-sm p-2 rounded bg-primary/10">
+              <div key={challenge.id} className="flex items-center gap-2 text-sm p-2 rounded-sm bg-primary/10">
                 <div className="w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0" />
                 <span className="truncate flex-1">{challenge.name}</span>
                 <span className="text-xs text-muted-foreground flex-shrink-0">
@@ -157,7 +157,7 @@ export const MonthEventsSummary = ({
           </h4>
           <div className="space-y-1">
             {completedChallenges.map(challenge => (
-              <div key={challenge.id} className="flex items-center gap-2 text-sm p-2 rounded bg-green-500/10">
+              <div key={challenge.id} className="flex items-center gap-2 text-sm p-2 rounded-sm bg-green-500/10">
                 <CheckCircle className="h-3 w-3 text-green-500 flex-shrink-0" />
                 <span className="truncate">{challenge.name}</span>
               </div>
@@ -175,7 +175,7 @@ export const MonthEventsSummary = ({
           </h4>
           <div className="space-y-1">
             {failedChallenges.map(challenge => (
-              <div key={challenge.id} className="flex items-center gap-2 text-sm p-2 rounded bg-red-500/10">
+              <div key={challenge.id} className="flex items-center gap-2 text-sm p-2 rounded-sm bg-red-500/10">
                 <XCircle className="h-3 w-3 text-red-500 flex-shrink-0" />
                 <span className="truncate">{challenge.name}</span>
               </div>
@@ -186,7 +186,7 @@ export const MonthEventsSummary = ({
 
       {/* Diary Entries Count */}
       {diaryEntries.length > 0 && (
-        <div className="flex items-center justify-between p-2 rounded bg-muted/30">
+        <div className="flex items-center justify-between p-2 rounded-sm bg-muted/30">
           <div className="flex items-center gap-2">
             <BookOpen className="h-4 w-4 text-purple-500" />
             <span className="text-sm">Diary Entries</span>

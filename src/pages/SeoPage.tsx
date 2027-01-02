@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { seoFetchReport } from '@/lib/seo-fetch-report.functions';
 
 interface SeoAlert {
   id: string;
@@ -105,7 +106,7 @@ const SeoPage = () => {
     if (r.current.position > 20 && r.current.impressions > 0) {
       recs.push('Average position is below 20. Improve on-page SEO: add more H2 sections, internal links, and target long-tail keywords.');
     }
-    if (r.topQueries.length > 0 && r.current.position > 10) {
+    if (r.topQueries[0] && r.current.position > 10) {
       const top = r.topQueries[0];
       recs.push(`Strongest query is "${top.keys[0]}" at position ${top.position.toFixed(1)}. Create dedicated landing content for it.`);
     }
@@ -121,8 +122,7 @@ const SeoPage = () => {
   const generateReport = async () => {
     setGenerating(true);
     try {
-      const { data, error } = await supabase.functions.invoke<ReportData>('seo-fetch-report');
-      if (error) throw error;
+      const data = await seoFetchReport();
       if (!data) throw new Error('No data returned');
 
       const pdf = new jsPDF({ unit: 'pt', format: 'a4' });
@@ -170,7 +170,7 @@ const SeoPage = () => {
         }
         row.forEach((cell, j) => {
           pdf.text(cell, x + 6, y);
-          x += colW[j];
+          x += colW[j] ?? 0;
         });
         y += 18;
       });

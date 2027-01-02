@@ -194,7 +194,7 @@ export const useGamification = () => {
         _user_id: user.id,
         _amount: amount,
         _source: source,
-        _source_id: sourceId || null,
+        ...(sourceId ? { _source_id: sourceId } : {}),
       });
 
       if (error) throw error;
@@ -208,7 +208,7 @@ export const useGamification = () => {
     mutationFn: async ({ taskId, completedDate }: { taskId: string; completedDate?: string }) => {
       const { data, error } = await supabase.rpc('award_task_xp', {
         _task_id: taskId,
-        _completed_date: completedDate ?? null,
+        ...(completedDate ? { _completed_date: completedDate } : {}),
       });
       if (error) throw error;
       return data as unknown as AwardResult;

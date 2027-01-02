@@ -57,6 +57,8 @@ export const useAffirmations = () => {
 
       const randomAffirmation = allAffirmations[Math.floor(Math.random() * allAffirmations.length)];
 
+      if (!randomAffirmation) return null;
+
       const { data: newData, error } = await supabase
         .from('user_affirmations')
         .insert({

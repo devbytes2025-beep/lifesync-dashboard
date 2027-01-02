@@ -87,7 +87,7 @@ export const AdminUsers = () => {
                     <div className="flex items-center gap-2">
                       <span className="font-medium text-white truncate">{u.username}</span>
                       {adminIds.has(u.id) && (
-                        <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-500/15 text-red-400 border border-red-500/30">
+                        <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-sm bg-red-500/15 text-red-400 border border-red-500/30">
                           <Shield className="h-2.5 w-2.5" /> Admin
                         </span>
                       )}

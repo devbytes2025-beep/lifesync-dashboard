@@ -35,7 +35,7 @@ export const TIERS: Tier[] = [
 ];
 
 export const tierForLevel = (level: number): Tier =>
-  [...TIERS].reverse().find(t => level >= t.minLevel) ?? TIERS[0];
+  [...TIERS].reverse().find(t => level >= t.minLevel) ?? { name: 'Bronze', minLevel: 1, icon: '🥉', gradient: 'from-amber-700/30 to-amber-500/20', ring: 'ring-amber-600/40', text: 'text-amber-600' };
 
 export const nextTierForLevel = (level: number): Tier | null =>
   TIERS.find(t => t.minLevel > level) ?? null;

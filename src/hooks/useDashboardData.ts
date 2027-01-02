@@ -125,7 +125,7 @@ export const useDashboardData = () => {
           const expectedDate = new Date(now);
           expectedDate.setDate(expectedDate.getDate() - i);
           const expected = format(expectedDate, 'yyyy-MM-dd');
-          if (moods[i].mood_date === expected) {
+          if (moods[i]?.mood_date === expected) {
             streak++;
           } else {
             break;

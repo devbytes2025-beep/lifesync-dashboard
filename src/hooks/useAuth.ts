@@ -67,7 +67,7 @@ export const useAuth = () => {
         .single();
 
       if (error) throw error;
-      setProfile(data);
+      setProfile({ ...data, sound_enabled: data.sound_enabled ?? true, dark_mode: data.dark_mode ?? false, notifications_enabled: data.notifications_enabled ?? true });
     } catch (error) {
       console.error('Error fetching profile:', error);
     }

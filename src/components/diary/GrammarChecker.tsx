@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { supabase } from '@/integrations/supabase/client';
+import { grammarCheck } from '@/lib/grammar-check.functions';
 import { toast } from 'sonner';
 import { SpellCheck, Check, AlertTriangle, Loader2, CheckCheck } from 'lucide-react';
 
@@ -33,16 +33,7 @@ export const GrammarChecker = ({ text, onApplyCorrection }: GrammarCheckerProps)
     setSelectedIndices(new Set());
 
     try {
-      const { data, error } = await supabase.functions.invoke('grammar-check', {
-        body: { text },
-      });
-
-      if (error) throw error;
-
-      if (data.error) {
-        toast.error(data.error);
-        return;
-      }
+      const data = await grammarCheck({ data: { text } });
 
       const corrs: GrammarCorrection[] = data.corrections || [];
       setCorrections(corrs);
@@ -89,6 +80,7 @@ export const GrammarChecker = ({ text, onApplyCorrection }: GrammarCheckerProps)
     // Apply in reverse order of appearance to preserve positions
     const sorted = Array.from(selectedIndices)
       .map(i => corrections[i])
+      .filter((correction): correction is GrammarCorrection => correction !== undefined)
       .sort((a, b) => {
         const posA = result.lastIndexOf(a.original);
         const posB = result.lastIndexOf(b.original);
@@ -167,7 +159,7 @@ export const GrammarChecker = ({ text, onApplyCorrection }: GrammarCheckerProps)
             {corrections.map((c, i) => (
               <label
                 key={i}
-                className={`flex items-start gap-2 text-xs p-2 rounded cursor-pointer transition-colors ${
+                className={`flex items-start gap-2 text-xs p-2 rounded-sm cursor-pointer transition-colors ${
                   selectedIndices.has(i)
                     ? 'bg-primary/5 border border-primary/20'
                     : 'bg-background/80 border border-transparent'

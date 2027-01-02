@@ -438,7 +438,7 @@
     @apply active:scale-95 transition-transform;
   }
 
-  /* Focus ring with glow */
+  /* Focus ring-3 with glow */
   .focus-glow:focus-visible {
     outline: none;
     box-shadow: 

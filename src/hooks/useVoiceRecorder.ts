@@ -4,7 +4,7 @@ import { useAuth } from './useAuth';
 import { toast } from 'sonner';
 
 interface UseVoiceRecorderOptions {
-  onRecordingComplete?: (url: string) => void;
+  onRecordingComplete?: ((url: string) => void) | undefined;
 }
 
 export const useVoiceRecorder = (options?: UseVoiceRecorderOptions) => {

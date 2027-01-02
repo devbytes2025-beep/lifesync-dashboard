@@ -10,11 +10,11 @@ export interface Profile {
   id: string;
   username: string;
   email: string;
-  avatar_url?: string;
-  gender?: string;
-  date_of_birth?: string;
-  bio?: string;
-  secret_key?: string;
+  avatar_url?: string | null;
+  gender?: string | null;
+  date_of_birth?: string | null;
+  bio?: string | null;
+  secret_key?: string | null;
   sound_enabled: boolean;
   dark_mode: boolean;
   notifications_enabled: boolean;

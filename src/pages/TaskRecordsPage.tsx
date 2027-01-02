@@ -38,7 +38,7 @@ const monthInputValue = (d: Date) => format(d, 'yyyy-MM');
 const parseMonth = (s: string) => {
   // s is yyyy-MM
   const [y, m] = s.split('-').map(Number);
-  return new Date(y, (m || 1) - 1, 1);
+  return new Date(y ?? new Date().getFullYear(), (m || 1) - 1, 1);
 };
 
 const buildDays = (monthDate: Date) => {
@@ -194,8 +194,10 @@ export const TaskRecordsPage = () => {
 
   const exportPDF = () => {
     const rows = buildExportRows();
+    const header = rows[0];
+    if (!header) { toast.error('No records to export'); return; }
     const stats = monthStats(days);
-    const doc = new jsPDF({ orientation: rows[0].length > 4 ? 'landscape' : 'portrait', unit: 'pt', format: 'a4' });
+    const doc = new jsPDF({ orientation: header.length > 4 ? 'landscape' : 'portrait', unit: 'pt', format: 'a4' });
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
     const margin = 32;
@@ -215,7 +217,6 @@ export const TaskRecordsPage = () => {
       margin + 64
     );
 
-    const header = rows[0];
     const body = rows.slice(1);
     const colCount = header.length;
     const tableWidth = pageWidth - margin * 2;
@@ -238,8 +239,8 @@ export const TaskRecordsPage = () => {
       doc.setTextColor(40);
       let x = margin;
       header.forEach((h, i) => {
-        doc.text(String(h), x + 4, y + 12, { maxWidth: colWidths[i] - 6 });
-        x += colWidths[i];
+        doc.text(String(h), x + 4, y + 12, { maxWidth: (colWidths[i] ?? 0) - 6 });
+        x += colWidths[i] ?? 0;
       });
       y += rowH;
       doc.setFont('helvetica', 'normal');
@@ -265,8 +266,8 @@ export const TaskRecordsPage = () => {
         } else {
           doc.setTextColor(40);
         }
-        doc.text(val, x + 4, y + 12, { maxWidth: colWidths[i] - 6 });
-        x += colWidths[i];
+        doc.text(val, x + 4, y + 12, { maxWidth: (colWidths[i] ?? 0) - 6 });
+        x += colWidths[i] ?? 0;
       });
       y += rowH;
     });
@@ -440,7 +441,7 @@ export const TaskRecordsPage = () => {
                             ) : (
                               <td className="p-3 text-center">
                                 <StatusCell
-                                  s={isMarked(visibleTasks[0].id, d, visibleTasks[0])}
+                                  s={visibleTasks[0] ? isMarked(visibleTasks[0].id, d, visibleTasks[0]) : 'na'}
                                 />
                               </td>
                             )}

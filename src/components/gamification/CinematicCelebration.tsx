@@ -5,16 +5,16 @@ import { useAudio } from '@/hooks/useAudio';
 import { tierForLevel } from '@/lib/gamification';
 
 export interface CelebrationPayload {
-  title?: string;
-  subtitle?: string;
+  title?: string | undefined;
+  subtitle?: string | undefined;
   amount: number;
-  base_xp?: number;
-  streak_bonus?: number;
-  combo_bonus?: number;
-  streak_count?: number;
-  combo_count?: number;
-  leveled_up?: boolean;
-  new_level?: number;
+  base_xp?: number | undefined;
+  streak_bonus?: number | undefined;
+  combo_bonus?: number | undefined;
+  streak_count?: number | undefined;
+  combo_count?: number | undefined;
+  leveled_up?: boolean | undefined;
+  new_level?: number | undefined;
 }
 
 const CONFETTI_COLORS = [
@@ -48,7 +48,7 @@ const Confetti = ({ count = 70 }: { count?: number }) => {
       {pieces.map(p => (
         <motion.span
           key={p.id}
-          className={p.round ? 'absolute rounded-full' : 'absolute rounded-sm'}
+          className={p.round ? 'absolute rounded-full' : 'absolute rounded-xs'}
           style={{
             left: `${p.left}%`,
             top: '-6%',
@@ -87,7 +87,7 @@ const CountUp = ({ to, duration = 900 }: { to: number; duration?: number }) => {
 interface Props {
   payload: CelebrationPayload | null;
   onClose: () => void;
-  duration?: number;
+  duration?: number | undefined;
 }
 
 export const CinematicCelebration = ({ payload, onClose, duration = 4200 }: Props) => {

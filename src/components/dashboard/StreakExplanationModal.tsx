@@ -15,7 +15,7 @@ interface StreakExplanationModalProps {
   taskId: string;
   taskName: string;
   breakDate: string;
-  existingExplanation?: string;
+  existingExplanation?: string | undefined;
 }
 
 export const StreakExplanationModal = ({

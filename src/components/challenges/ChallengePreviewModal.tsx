@@ -34,7 +34,7 @@ interface ChallengePreviewModalProps {
   markedDays: number;
   totalDays: number;
   missedDays: number;
-  onRestart?: () => void;
+  onRestart?: (() => void) | undefined;
 }
 
 const durationDays: Record<ChallengeDuration, number> = {
@@ -321,7 +321,7 @@ export const ChallengePreviewModal = ({
                   {!hasUsedRescue && (
                     <Button
                       variant="outline"
-                      className="w-full h-10 rounded-xl border-emerald-500/40 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20 hover:text-emerald-400 transition-all shadow-sm hover:shadow-md hover:shadow-emerald-500/20"
+                      className="w-full h-10 rounded-xl border-emerald-500/40 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20 hover:text-emerald-400 transition-all shadow-xs hover:shadow-md hover:shadow-emerald-500/20"
                       onClick={() => useRescue.mutate()}
                       disabled={useRescue.isPending}
                     >
@@ -354,7 +354,7 @@ export const ChallengePreviewModal = ({
                       <>
                         <Button
                           variant="outline"
-                          className="flex-1 h-10 rounded-xl border-primary/30 hover:bg-primary/10 hover:text-primary hover:border-primary/50 transition-all shadow-sm hover:shadow-md"
+                          className="flex-1 h-10 rounded-xl border-primary/30 hover:bg-primary/10 hover:text-primary hover:border-primary/50 transition-all shadow-xs hover:shadow-md"
                           onClick={handleStartEdit}
                         >
                           <Pencil className="h-4 w-4 mr-1.5" /> Edit
@@ -379,7 +379,7 @@ export const ChallengePreviewModal = ({
                         ) : (
                           <Button
                             variant="outline"
-                            className="flex-1 h-10 rounded-xl border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive hover:border-destructive/50 transition-all shadow-sm hover:shadow-md"
+                            className="flex-1 h-10 rounded-xl border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive hover:border-destructive/50 transition-all shadow-xs hover:shadow-md"
                             onClick={() => setShowDeleteConfirm(true)}
                           >
                             <Trash2 className="h-4 w-4 mr-1.5" /> Delete

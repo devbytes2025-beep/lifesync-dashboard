@@ -89,7 +89,7 @@ export const AuthPage = () => {
               onClick={() => setIsLogin(true)}
               className={cn(
                 'flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all',
-                isLogin ? 'bg-white shadow-sm text-foreground' : 'text-muted-foreground'
+                isLogin ? 'bg-white shadow-xs text-foreground' : 'text-muted-foreground'
               )}
             >
               Sign In
@@ -98,7 +98,7 @@ export const AuthPage = () => {
               onClick={() => setIsLogin(false)}
               className={cn(
                 'flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all',
-                !isLogin ? 'bg-white shadow-sm text-foreground' : 'text-muted-foreground'
+                !isLogin ? 'bg-white shadow-xs text-foreground' : 'text-muted-foreground'
               )}
             >
               Sign Up

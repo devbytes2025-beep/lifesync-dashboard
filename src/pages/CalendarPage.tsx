@@ -226,15 +226,15 @@ export const CalendarPage = () => {
         {/* Legend */}
         <div className="flex flex-wrap gap-3 sm:gap-6 mt-4 sm:mt-6 justify-center text-xs sm:text-sm">
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <div className="w-3 h-3 sm:w-4 sm:h-4 rounded bg-green-500/20" />
+            <div className="w-3 h-3 sm:w-4 sm:h-4 rounded-sm bg-green-500/20" />
             <span>Complete</span>
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <div className="w-3 h-3 sm:w-4 sm:h-4 rounded bg-yellow-500/20" />
+            <div className="w-3 h-3 sm:w-4 sm:h-4 rounded-sm bg-yellow-500/20" />
             <span>Partial</span>
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <div className="w-3 h-3 sm:w-4 sm:h-4 rounded bg-red-500/20" />
+            <div className="w-3 h-3 sm:w-4 sm:h-4 rounded-sm bg-red-500/20" />
             <span>Missed</span>
           </div>
         </div>

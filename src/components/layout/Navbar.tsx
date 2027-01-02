@@ -106,7 +106,7 @@ export const Navbar = () => {
                   >
                     <Search className="h-4 w-4" />
                     <span className="text-xs text-muted-foreground hidden lg:inline">Search</span>
-                    <kbd className="pointer-events-none hidden h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium sm:flex">
+                    <kbd className="pointer-events-none hidden h-5 select-none items-center gap-1 rounded-sm border bg-muted px-1.5 font-mono text-[10px] font-medium sm:flex">
                       <span className="text-xs">⌘</span>K
                     </kbd>
                   </Button>

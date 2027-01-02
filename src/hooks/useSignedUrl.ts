@@ -28,8 +28,8 @@ export function useSignedUrl(storedUrl: string | null | undefined, bucket: strin
     try {
       const urlObj = new URL(url);
       const pathMatch = urlObj.pathname.match(/\/storage\/v1\/object\/(?:sign|public)\/[^/]+\/(.+)/);
-      if (pathMatch) {
-        return decodeURIComponent(pathMatch[1].split('?')[0]);
+      if (pathMatch?.[1]) {
+        return decodeURIComponent(pathMatch[1].split('?')[0] ?? '');
       }
       
       // Try to extract from query params for signed URLs
@@ -43,7 +43,7 @@ export function useSignedUrl(storedUrl: string | null | undefined, bucket: strin
       const parts = url.split('/');
       const lastPart = parts[parts.length - 1];
       if (lastPart) {
-        return decodeURIComponent(lastPart.split('?')[0]);
+        return decodeURIComponent(lastPart.split('?')[0] ?? '');
       }
     }
     
@@ -157,8 +157,8 @@ export function useSignedUrls(storedUrls: (string | null | undefined)[], bucket:
             try {
               const urlObj = new URL(url);
               const pathMatch = urlObj.pathname.match(/\/storage\/v1\/object\/(?:sign|public)\/[^/]+\/(.+)/);
-              if (pathMatch) {
-                path = decodeURIComponent(pathMatch[1].split('?')[0]);
+              if (pathMatch?.[1]) {
+                path = decodeURIComponent(pathMatch[1].split('?')[0] ?? '');
               }
             } catch {
               return url;
